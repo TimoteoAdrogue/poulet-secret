@@ -20,7 +20,7 @@ for (const [link, sel] of [['.bar-links a[href="#menu"]', '#menu'], ['.bar-links
 // step rail
 await p.evaluate(() => window.lenis.scrollTo(innerHeight * 2, { immediate: true, force: true })); await p.waitForTimeout(600);
 await p.click('.rail button[data-go="5"]'); await p.waitForTimeout(2200);
-ok(await p.evaluate(() => document.querySelector('.step[data-step="5"]').classList.contains('is-on')), 'rail 05 shows Cornichons');
+ok(await p.evaluate(() => getComputedStyle(document.querySelector('.step[data-step="5"]')).opacity > .95), 'rail 05 shows Cornichons');
 // menu tabs, keyboard, toggle
 await p.evaluate(() => window.lenis.scrollTo(document.querySelector('#menu'), { immediate: true, force: true })); await p.waitForTimeout(500);
 await p.click('#t-burgers'); await p.waitForTimeout(700);
@@ -37,7 +37,7 @@ await p.click('#t-desserts'); await p.waitForTimeout(1000);
 ok(await p.evaluate(() => { const t = ScrollTrigger.getAll().find(t => t.pin && t.trigger.classList.contains('story-pin')); return Math.abs(t.start - (t.pin.parentElement.getBoundingClientRect().top + scrollY)) < 2; }), 'story pin still lines up after a tab switch');
 // jump straight to the bottom: one-shot reveals must still fire
 await p.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true })); await p.waitForTimeout(900);
-ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.classList.contains('is-in'))), 'star icons drawn after a jump to the bottom');
+ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.classList.contains('is-in'))), 'stars revealed after a jump to the bottom');
 ok(await p.evaluate(() => document.querySelector('.tv-inner').style.getPropertyValue('--scan') === '1.0000'), 'menu screen fully lit after a jump past it');
 ok(await p.evaluate(() => [...document.querySelectorAll('[data-rise]')].filter(e => e.getBoundingClientRect().bottom < innerHeight * .64).every(e => getComputedStyle(e).opacity === '1')), 'risen blocks are fully shown after a jump');
 ok(await p.evaluate(() => !!document.querySelector('.map iframe')), 'map iframe loaded');

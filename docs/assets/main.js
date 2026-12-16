@@ -56,6 +56,16 @@
     const from = $('#' + cur.getAttribute('aria-controls')), to = $('#' + t.getAttribute('aria-controls'));
     tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     placePill(t);
+    // the tab's own photo: the old one fades, the new one comes in (a tab without a photo leaves the frame empty)
+    const ph = to.dataset.photo, frame = $('.board-photo'), img = frame.firstChild;
+    frame.classList.toggle('is-off', !ph);
+    if (ph && !img.src.endsWith(ph + '.webp')) {
+      if (reduce) img.src = `assets/img/${ph}.webp`;
+      else img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 }).onfinish = () => {
+        img.src = `assets/img/${ph}.webp`;
+        img.animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: ease });
+      };
+    }
     tabBar.scrollTo({ left: t.offsetLeft - (tabBar.clientWidth - t.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
     if (reduce) { from.hidden = true; to.hidden = false; return; }
     // the old board fades out, the box eases to the new height, the new rows come in one after another
@@ -93,7 +103,7 @@
   addEventListener('resize', () => placePill(tabs.find(b => b.getAttribute('aria-selected') === 'true')));
   document.fonts && document.fonts.ready.then(() => { sizePanels(); placePill(tabs.find(b => b.getAttribute('aria-selected') === 'true')); window.ScrollTrigger && ScrollTrigger.refresh(); });
 
-  // prices count to their "en menu" value instead of jumping
+  // prices swap to their "en menu" value: the old one leaves upwards, the new one comes from below
   const toggle = $('[data-menu-toggle]');
   $$('i[data-p]').forEach(i => { i.innerHTML = '<span class="v"></span><small>en menu</small>'; });
   function paintPrices(animate) {
@@ -101,18 +111,14 @@
     $$('.panel').forEach(p => {
       const plus = toggle.checked ? parseFloat(p.dataset.plus || 0) : 0;
       $$('i[data-p]', p).forEach(i => {
-        const to = parseFloat(i.dataset.p) + plus, from = i._v ?? to, v = $('.v', i), tok = {};
-        i._v = to; i._tok = tok;
+        const v = $('.v', i), txt = `CHF ${(parseFloat(i.dataset.p) + plus).toFixed(2)}`;
         i.classList.toggle('is-menu', !!plus);
-        if (!animate || reduce || from === to) { v.textContent = `CHF ${to.toFixed(2)}`; return; }
-        const t0 = performance.now();
-        const step = now => {
-          if (i._tok !== tok) return;
-          const k = Math.min(1, (now - t0) / 560), e = 1 - Math.pow(1 - k, 3);
-          v.textContent = `CHF ${(from + (to - from) * e).toFixed(2)}`;
-          if (k < 1) requestAnimationFrame(step);
+        v.getAnimations().forEach(a => a.cancel());
+        if (!animate || reduce || v.textContent === txt) { v.textContent = txt; return; }
+        v.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-55%)', opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+          v.textContent = txt;
+          v.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: ease });
         };
-        requestAnimationFrame(step);
       });
     });
   }
@@ -133,132 +139,8 @@
   // photos fade in as they arrive instead of popping
   $$('.shot img').forEach(img => { const done = () => img.classList.add('is-loaded'); img.complete ? done() : (img.addEventListener('load', done), img.addEventListener('error', done)); });
 
-  /* ---------------------------------------------------------------- the drawing: built from code, red ink over riso fills */
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.append(n); return n; };
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const f1 = n => Math.round(n * 10) / 10;
-  function closed(pts) { // Catmull-Rom through the points, closed
-    const n = pts.length; let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
-    for (let i = 0; i < n; i++) {
-      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-      d += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
-    }
-    return d + 'Z';
-  }
-  function blob(cx, cy, rx, ry, n, amp, ex = 2.6) {
-    const pts = [];
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-      const r = 1 + (rnd() - .5) * amp;
-      pts.push([cx + Math.sign(c) * Math.pow(Math.abs(c), 2 / ex) * rx * r, cy + Math.sign(s) * Math.pow(Math.abs(s), 2 / ex) * ry * r]);
-    }
-    return closed(pts);
-  }
-  const dome = x => 416 - 154 * Math.pow(Math.max(0, 1 - Math.pow((x - 300) / 196, 2)), .62);
-
-  // each layer: a real food texture clipped to the drawn shape, shaded for volume, then the red ink line on top
-  function layer(svg, cls, d, fill, extra, tint) {
-    const g = el('g', { class: 'L ' + cls }, svg);
-    el('path', { class: 'fill', d, fill }, g);
-    if (tint) el('path', { class: 'fill', d, fill: tint }, g);
-    el('path', { class: 'fill', d, fill: 'url(#shade)' }, g);
-    el('path', { class: 'ink', d, pathLength: 1 }, g);
-    if (extra) el('path', { class: 'ink', d: extra, pathLength: 1 }, g);
-    return g;
-  }
-  function textures(svg) {
-    const defs = el('defs', {}, svg);
-    const grad = (id, stops) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stops.forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
-    grad('shade', [[0, '#fff', .32], [.35, '#fff', 0], [.7, '#000', 0], [1, '#000', .34]]);
-    grad('sauce', [[0, '#FFC27A', 1], [1, '#E2702A', 1]]);
-    // textures: brioche and crust from Unsplash (README credits); cheddar, bacon and pickle from the client's own Cheesy Bacon
-    [['bunT', 'bun-top', 96, 255, 408, 180], ['bunB', 'bun-top', 112, 505, 376, 82], ['chk', 'chicken', 80, 430, 440, 96],
-     ['baconA', 'bacon', 112, 404, 200, 56], ['baconB', 'bacon', 288, 400, 200, 56], ['pickle', 'pickle', 115, 410, 74, 20],
-     ['cheese', 'cheese', 118, 250, 364, 190], ['bits', 'bits', 150, 258, 300, 90]].forEach(([id, f, x, y, w, h]) => {
-      const pt = el('pattern', { id: 'tx-' + id, patternUnits: 'userSpaceOnUse', x, y, width: w, height: h }, defs);
-      el('image', { href: `assets/img/tx-${f}.webp`, width: w, height: h, preserveAspectRatio: 'xMidYMid slice' }, pt);
-    });
-  }
-
-  function drawBurger(svg) {
-    const L = {};
-    textures(svg);
-    el('ellipse', { class: 'contact', cx: 300, cy: 584, rx: 196, ry: 10 }, svg);
-    L.bunB = layer(svg, 'bunB', 'M118 522C118 514 126 512 134 512L466 512C474 512 482 514 482 522L478 546C472 572 448 580 420 580L180 580C152 580 128 572 122 546Z', 'url(#tx-bunB)', 'M136 524L464 524', 'rgba(255,238,210,.38)');
-    // the fillet: smooth when raw, craggy once fried
-    L.raw = el('g', { class: 'L raw' }, svg);
-    el('path', { class: 'fill', d: blob(300, 478, 198, 30, 24, .03), fill: '#F6D5C6' }, L.raw);
-    el('path', { class: 'ink', d: blob(300, 478, 198, 30, 24, .03), pathLength: 1, 'stroke-dasharray': '.012 .01' }, L.raw);
-    let crumbs = '';
-    for (let i = 0; i < 46; i++) {
-      const x = 130 + rnd() * 340, y = 462 + rnd() * 34, s = 4 + rnd() * 6;
-      crumbs += `M${f1(x)} ${f1(y)}q${f1(s / 2)} ${f1(-s / 2)} ${f1(s)} 0`;
-    }
-    L.chk = layer(svg, 'chk', blob(300, 478, 214, 36, 58, .1), 'url(#tx-chk)', crumbs);
-    L.oil = el('g', { class: 'L oil' }, svg);
-    el('rect', { class: 'oil-body', x: 24, y: 470, width: 552, height: 170 }, L.oil);
-    const wave = (y, a, ph) => { let d = `M28 ${y}`; for (let x = 28; x <= 572; x += 12) d += `L${x} ${f1(y + Math.sin(x / 26 + ph) * a)}`; return d; };
-    el('path', { class: 'oil-line ink', d: wave(470, 4, 0), pathLength: 1 }, L.oil);
-    el('path', { class: 'oil-line ink', d: wave(520, 2.5, 2), pathLength: 1, opacity: .45 }, L.oil);
-    el('path', { class: 'oil-line ink', d: wave(568, 2, 4), pathLength: 1, opacity: .3 }, L.oil);
-    L.bubbles = el('g', { class: 'bubbles' }, L.oil);
-    for (let i = 0; i < 16; i++) {
-      const c = el('circle', { class: 'bubble', cx: f1(80 + rnd() * 440), cy: f1(540 + rnd() * 70), r: f1(3 + rnd() * 6) }, L.bubbles);
-      c.style.animationDelay = (-rnd() * 1.6).toFixed(2) + 's';
-      c.style.animationDuration = (1.2 + rnd()).toFixed(2) + 's';
-    }
-    // sauce Poulet Secret along the top of the fillet, with drips
-    const top = [], bot = [];
-    for (let x = 108; x <= 492; x += 12) top.push([x, 444 + Math.sin(x / 19) * 3]);
-    const drips = [[150, 22], [214, 30], [290, 18], [356, 34], [432, 24]];
-    for (let x = 492; x >= 108; x -= 6) {
-      let y = 456 + Math.sin(x / 15) * 2;
-      for (const [dx, dl] of drips) y += dl * Math.exp(-Math.pow((x - dx) / 8, 2));
-      bot.push([x, y]);
-    }
-    L.sauce = layer(svg, 'sauce', closed([...top, ...bot]), 'url(#sauce)');
-    // bacon croustillant: two wavy ribbons
-    L.bacon = el('g', { class: 'L bacon' }, svg);
-    const ribbon = (x0, x1, yc, ph) => {
-      const t = [], b = []; for (let x = x0; x <= x1; x += 10) t.push([x, yc + Math.sin(x / 17 + ph) * 6 - 7]);
-      for (let x = x1; x >= x0; x -= 10) b.push([x, yc + Math.sin(x / 17 + ph) * 6 + 7]);
-      let fat = `M${x0 + 8} ${yc}`; for (let x = x0 + 8; x <= x1 - 8; x += 10) fat += `L${x} ${f1(yc + Math.sin(x / 17 + ph) * 6 + 1)}`;
-      return [closed([...t, ...b]), fat];
-    };
-    const [dA, fA] = ribbon(112, 312, 432, 0), [dB, fB] = ribbon(288, 488, 428, 1.6);
-    L.baconA = layer(L.bacon, 'baconA', dA, 'url(#tx-baconA)', fA);
-    L.baconB = layer(L.bacon, 'baconB', dB, 'url(#tx-baconB)', fB);
-    // cornichons
-    L.pickles = [];
-    [[152, 420], [226, 416], [300, 421], [374, 415], [448, 420]].forEach(([x, y]) => {
-      const seeds = `M${x - 10} ${y}l1 0M${x + 2} ${y - 2}l1 0M${x + 12} ${y + 1}l1 0`;
-      L.pickles.push(layer(svg, 'pickle', `M${x - 36} ${y}a36 9 0 1 0 72 0a36 9 0 1 0 -72 0Z`, 'url(#tx-pickle)', `M${x - 26} ${y}a26 5.5 0 1 0 52 0a26 5.5 0 1 0 -52 0` + seeds));
-    });
-    L.bunT = layer(svg, 'bunT', 'M104 416C100 330 180 266 300 262C420 266 500 330 496 416C420 430 180 430 104 416Z', 'url(#tx-bunT)', 'M168 322C196 294 236 282 268 280', 'rgba(255,214,150,.22)');
-    // Melty Cheddar nappé sur le dessus
-    const ct = [], cb = [];
-    for (let x = 124; x <= 476; x += 8) ct.push([x, dome(x) - 5]);
-    const cd = [[146, 46], [196, 30], [252, 58], [318, 36], [372, 64], [430, 40], [466, 26]];
-    for (let x = 476; x >= 124; x -= 4) {
-      let y = dome(x) + 18;
-      for (const [dx, dl] of cd) y += dl * Math.exp(-Math.pow((x - dx) / 9, 2));
-      cb.push([x, y]);
-    }
-    L.cheese = layer(svg, 'cheese', closed([...ct, ...cb]), 'url(#tx-cheese)');
-    // éclats de bacon
-    L.bits = [];
-    for (let i = 0; i < 20; i++) {
-      const x = 150 + rnd() * 300, y = dome(x) + 4 + rnd() * 22, s = 6 + rnd() * 6, a = rnd() * Math.PI;
-      const pts = [0, 1, 2, 3].map(k => { const t = a + k * Math.PI / 2 + (rnd() - .5) * .6, r = s * (.6 + rnd() * .5); return [x + Math.cos(t) * r, y + Math.sin(t) * r * .7]; });
-      L.bits.push(layer(svg, 'bit', `M${pts.map(p => p.map(f1).join(' ')).join('L')}Z`, 'url(#tx-bits)'));
-    }
-    return L;
-  }
-
   /* ---------------------------------------------------------------- motion (skipped for reduced motion: the static layout is the page) */
-  if (reduce || !window.gsap || !window.ScrollTrigger) { $$('.star').forEach(s => s.classList.add('is-in')); return; }
+  if (reduce || !window.gsap || !window.ScrollTrigger) { $$('.star').forEach(s => s.classList.add('is-in')); addEventListener('resize', window.__heroRest); return; }
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.addEventListener('refreshInit', sizePanels);
   document.documentElement.classList.add('motion');
@@ -283,8 +165,8 @@
     holdBar = performance.now() + d * 1000 + 300;
     lenis ? lenis.scrollTo(y, { duration: d, easing: eio }) : window.scrollTo({ top: y, behavior: 'smooth' });
   };
-  function jump(t) {
-    const y = t === document.body ? 0 : t.getBoundingClientRect().top + nowY();
+  const jump = t => jumpY(t === document.body ? 0 : t.getBoundingClientRect().top + nowY());
+  function jumpY(y) {
     if (Math.abs(y - nowY()) < innerHeight * 1.8) return glide(y);
     holdBar = performance.now() + 1600;
     gsap.timeline()
@@ -303,101 +185,104 @@
 
   const mobile = () => innerWidth < 900;
 
-  /* HERO: zoom through the chicken's body (its deepest point, tools/pole.py) until the shop fills the screen */
-  const veil = $('.hero-veil'), holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), copy = $('.hero-copy'), making = $('.making'), cue = $('.scroll-cue');
+  /* HERO: the logo is a window onto fried chicken on black. Scrolling dollies in, in one move, onto one piece; then a
+     focus pull (blurred twin + darkening) and the burger's own fillet (burger3d.js) takes that piece's place */
+  const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), dim = $('.hero-dim'), copy = $('.hero-copy'), cue = $('.scroll-cue');
+  const build = $('.build'), mhead = $('.making-head');
   const F = { x: 846, y: 1186 }, S_MAX = 12;
+  const HP = { x: .34, y: .775 }, HP_W = .4; // the hero piece in hero-fried.webp (normalised): its craggy top, and its width
+  const FIL = { x: .493, y: .647, w: .5 };    // the 3D fillet at u 0, as fractions of .build's box (measured, tools/shots3d.mjs)
   let G = {};
   function heroGeo() {
-    const vw = innerWidth, vh = innerHeight, m = mobile();
-    const h0 = m ? vh * .39 : vh * .9, k = h0 / 2200, w0 = 1824 * k;
-    const cx = m ? vw * .5 : vw * .735, top = m ? vh * .08 : (vh - h0) / 2 + vh * .03;
-    veil.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-    const crustH = 1500 * Math.max(vw / 1800, vh / 2400); // the crust area of hero-chicken.webp, at cover size
-    G = { vw, vh, m, k, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 }, k0: Math.max(h0 * 1.05 / crustH, h0 * 1.06 / vh, w0 * 1.06 / vw) };
+    // the resting frame (inline script in the page): window size and place, and the photo's scale behind it
+    const { vw, vh, m, h0, k, w0, cx, top, D, k0 } = window.__heroRest();
+    // the photo at cover (object-position 51% 100%), and the hero piece on it
+    const ox = (vw - D) * .51, oy = vh - D, bx = ox + HP.x * D, by = oy + HP.y * D;
+    // where the fillet sits when the build starts: the dolly ends there, so the piece becomes the fillet in place
+    build.style.translate = build.style.scale = '';
+    const st = $('.making-stage').getBoundingClientRect(), r = build.getBoundingClientRect();
+    const dest = { x: r.left - st.left + FIL.x * r.width, y: r.top - st.top + FIL.y * r.height };
+    const o = { x: build.offsetLeft + build.offsetWidth / 2, y: build.offsetTop + (m ? 0 : build.offsetHeight / 2) };
+    // the end scale keeps the photo covering the screen with the piece on that spot
+    const sc1 = 1.02 * Math.max(1.5, dest.x / (bx - ox), (vw - dest.x) / (ox + D - bx), dest.y / (by - oy), (vh - dest.y) / (oy + D - by));
+    G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 },
+      k0, b: { x: bx, y: by }, pw: HP_W * D, dest, o, cw: FIL.w * r.width, sc1,
+      // phones: how far the burger steps back for the reveal, so its base (86% of the box) clears the reveal's title
+      rs: clamp((reveal.offsetTop - build.offsetTop - 14) / (.86 * build.offsetHeight), .55, .8) };
   }
-  function heroAt(p) {
-    const z = eio(seg(p, .04, .86)), s = Math.exp(Math.log(S_MAX) * z), c = eio(seg(p, .2, .86));
+  // p: the dive (0-1), h: the hand-off (0-1); one transform for the photo and its blurred twin
+  function heroAt(p, h) {
+    const z = eio(seg(p, .04, .9)), s = Math.exp(Math.log(S_MAX) * z), c = eio(seg(p, .2, .86));
     const fx = lerp(G.fs0.x, G.vw / 2, c), fy = lerp(G.fs0.y, G.vh / 2, c), a = G.k * s;
     const m = `matrix(${a} 0 0 ${a} ${fx - a * F.x} ${fy - a * F.y})`;
     holeG.setAttribute('transform', m);
     rimG.setAttribute('transform', m);
-    rimG.style.opacity = 1 - seg(p, .02, .2);
-    rimG.style.visibility = p > .2 ? 'hidden' : '';
-    // the photo reaches full cover before the hole outgrows it, then keeps pushing in slowly
-    const pz = eio(seg(p, .03, .5));
-    photo.style.transform = `translate3d(${G.pc.x * (1 - pz)}px,${G.pc.y * (1 - pz)}px,0) scale(${lerp(G.k0, 1, pz) * lerp(1, 1.08, seg(p, .5, 1))})`;
+    // the rim stays lit while its outline is on screen
+    rimG.style.opacity = 1 - seg(s, 2, 3.6);
+    rimG.style.visibility = s > 3.6 ? 'hidden' : '';
+    // the dolly: one continuous curve, no plateau, carrying the hero piece to where the fillet will be
+    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.1, eio(h));
+    const d = eio(seg(p, .2, 1));
+    let tx = lerp(G.pc.x, G.dest.x - G.vw / 2 - sc * (G.b.x - G.vw / 2), d), ty = lerp(G.pc.y, G.dest.y - G.vh / 2 - sc * (G.b.y - G.vh / 2), d);
+    // once the window is wider than the photo's margin, the photo always covers the screen: no edge ever shows
+    const cov = seg(s, 1.4, 2.4), fit = (t, o, size, v) => { const lo = v / 2 - sc * (o + size - v / 2), hi = -v / 2 - sc * (o - v / 2); return sc * size < v ? t : lerp(t, clamp(t, lo, hi), cov); };
+    tx = fit(tx, G.ox, G.D, G.vw); ty = fit(ty, G.oy, G.D, G.vh);
+    photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`;
+    soft.style.opacity = seg(h, 0, .6);
+    dim.style.opacity = .88 * eio(seg(h, .1, .9));
+    // the fillet fades in on the piece, at its size, then settles to its own size in the build
+    const s0 = Math.min(G.sc1 * 1.1 * G.pw / G.cw, 2.2), bs = lerp(s0, 1, eio(seg(h, .45, 1)));
+    build.style.opacity = seg(h, .15, .5);
+    G.bs = h < 1 ? bs : 1;
+    build.style.translate = h < 1 ? `${(G.dest.x - G.o.x) * (1 - bs)}px ${(G.dest.y - G.o.y) * (1 - bs)}px` : '';
+    mhead.style.opacity = seg(h, .6, 1);
     const o = seg(p, 0, .22);
     copy.style.opacity = 1 - o;
     copy.style.translate = `${-60 * eout(o)}px 0`;
     cue.style.opacity = 1 - seg(p, 0, .05);
   }
-  heroGeo(); heroAt(0);
-  // the copy enters once on load
-  gsap.from('.hero-title .l', { yPercent: 60, opacity: 0, duration: 1.1, stagger: .09, ease: 'expo.out', delay: .15 });
-  gsap.from(['.hero-copy .eyebrow', '.hero-sub', '.hero-copy .ctas', '.hero-tags'], { y: 24, opacity: 0, duration: .9, stagger: .07, ease: 'power3.out', delay: .45 });
 
   /* LE SECRET DU MOIS: one progress value drives every layer, so jumps and reversals stay exact */
-  const flash = $('.flash'), build = $('.build'), svg = $('.build-svg'), bphoto = $('.build-photo'), steps = $$('.step'), reveal = $('.reveal'), rail = $('.rail'), railB = $$('.rail button'), redact = $('.redact');
-  const L = drawBurger(svg);
-  const UNITS = 9, STARTS = [.15, 1.8, 2.8, 3.8, 4.8, 5.8, 6.8, 7.85];
-  const move = (g, y, r = 0, s = 1, ox = 300, oy = 480) => g.setAttribute('transform', `translate(0 ${f1(y)}) rotate(${f1(r)} ${ox} ${oy}) translate(${ox} ${oy}) scale(${s}) translate(${-ox} ${-oy})`);
-  const draw = (g, d) => {
-    $$('.ink', g).forEach(p => { p.style.strokeDashoffset = 1 - d; });
-    $$('.fill', g).forEach(p => { p.style.opacity = seg(d, .35, 1); });
-    g.style.opacity = d > 0 ? 1 : 0;
-  };
+  // the build itself is 3D (burger3d.js, a module that loads on its own): this hands it the progress and runs the copy
+  const bphoto = $('.build-photo'), steps = $$('.step'), reveal = $('.reveal'), rail = $('.rail'), railB = $$('.rail button'), redact = $('.redact');
+  const UNITS = 9, STARTS = [.15, 1.8, 2.8, 3.8, 4.8, 5.8, 6.8, 7.85, UNITS + 1];
+  // each text block fades and rises in over its first .25 unit and leaves over its last .25: windows abut, never overlap
+  const show = (el, k, dy) => { el.style.opacity = k.toFixed(3); el.style.translate = `0 ${dy.toFixed(1)}px`; el.style.visibility = k > .001 ? 'visible' : 'hidden'; };
   function makingAt(u) {
-    // 01 poulet frit: raw fillet into the oil, crust forms, lifted out, oil drains
-    const oilIn = seg(u, 0, .45), drain = seg(u, 1.4, 1.85);
-    draw(L.oil, oilIn);
-    L.oil.style.opacity = oilIn * (1 - drain);
-    L.oil.setAttribute('transform', `translate(0 ${f1(eio(drain) * 180)})`);
-    const dropIn = eout(seg(u, .2, .6)), dip = eio(seg(u, .6, 1)), lift = eio(seg(u, 1.35, 1.75));
-    const fy = lerp(-330, -40, dropIn) + 76 * dip - 36 * lift;
-    move(L.raw, fy); draw(L.raw, seg(u, .2, .5)); L.raw.style.opacity = (u > .2 ? 1 : 0) * (1 - seg(u, 1, 1.3));
-    move(L.chk, fy); draw(L.chk, eio(seg(u, 1, 1.4)));
-    // 02 pain brioché: bottom rises under, top waits above
-    move(L.bunB, 260 * (1 - eout(seg(u, 1.85, 2.35)))); draw(L.bunB, seg(u, 1.85, 2.3));
-    svg.style.setProperty('--contact', seg(u, 2.05, 2.35).toFixed(3));
-    const topIn = back(seg(u, 2.1, 2.6)), topLand = eio(seg(u, 5.85, 6.2));
-    move(L.bunT, lerp(lerp(-480, -176, topIn), 0, topLand)); draw(L.bunT, seg(u, 2.1, 2.5));
-    // 03 sauce Poulet Secret, and the redaction bar
-    draw(L.sauce, eio(seg(u, 2.9, 3.5)));
+    window.__burgerU = u;
+    if (window.__burger) window.__burger(u);
     redact.style.setProperty('--r', eio(seg(u, 3.15, 3.55)).toFixed(3));
-    // 04 bacon, 05 cornichons
-    move(L.baconA, -320 * (1 - back(seg(u, 3.9, 4.35))), -8 * (1 - seg(u, 3.9, 4.35))); draw(L.baconA, seg(u, 3.9, 4.25));
-    move(L.baconB, -320 * (1 - back(seg(u, 4.05, 4.5))), 7 * (1 - seg(u, 4.05, 4.5))); draw(L.baconB, seg(u, 4.05, 4.4));
-    L.pickles.forEach((g, i) => { const t = seg(u, 4.9 + i * .1, 5.3 + i * .1); move(g, -300 * (1 - back(t))); draw(g, t); });
-    // 06 cheddar poured over the closed bun, 07 the bacon bits
-    move(L.cheese, -14 * (1 - eout(seg(u, 6.15, 6.75)))); draw(L.cheese, eio(seg(u, 6.15, 6.75)));
-    L.bits.forEach((g, i) => { const t = seg(u, 6.9 + i * .035, 7.15 + i * .035); move(g, -50 * (1 - eout(t)), 0, back(t) || .001, 300, 300); draw(g, t); });
-    // reveal: the drawing turns into the real burger
-    const rv = eio(seg(u, 7.85, 8.45)), fl = seg(u, 7.95, 8.45);
-    svg.style.setProperty('--ink', (1 - seg(u, 7.8, 8.02)).toFixed(3));
-    flash.style.opacity = Math.sin(Math.PI * fl).toFixed(3);
-    svg.style.opacity = 1 - seg(u, 8.14, 8.24);
+    // the 3D burger ends exactly on the photo; the photo then stays (it is sharper, and it is what reduced motion shows)
     bphoto.style.opacity = seg(u, 8.16, 8.26);
-    bphoto.style.transform = `scale(${lerp(1.05, 1, eout(seg(u, 8.16, 8.6)))})`;
-    build.style.scale = mobile() ? lerp(1, .66, rv) : '';
+    steps.forEach((s, i) => {
+      const a = STARTS[i], b = STARTS[i + 1], k = eout(seg(u, a, a + .25)), o = eio(seg(u, b - .25, b));
+      show(s, k * (1 - o), 26 * (1 - k) - 26 * o);
+    });
+    const r = eout(seg(u, 7.85, 8.25));
+    show(reveal, r, 30 * (1 - r));
     const cur = STARTS.findLastIndex(s => u >= s) + 1;
-    steps.forEach((s, i) => { s.classList.toggle('is-on', cur === i + 1); s.classList.toggle('is-past', cur > i + 1); });
-    reveal.classList.toggle('is-on', cur === 8);
     railB.forEach((b, i) => b.classList.toggle('is-on', cur === i + 1));
-    rail.classList.toggle('is-off', cur === 8);
   }
   makingAt(0);
 
-  /* one pin for both scenes, in screen heights: dive 0-1.3, the tray paper slides up 1.1-1.6, the build from 1.45 */
-  const DIVE = 1.3, BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
+  /* one pin for both scenes, in screen heights: the dive 0-1.3, the hand-off 1.2-1.65, the build from 1.45 */
+  const DIVE = 1.3, HAND = [1.2, 1.65], BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
   function introAt(v) {
-    heroAt(seg(v, 0, DIVE));
-    making.style.transform = `translate3d(0,calc(${(1 - eout(seg(v, 1.1, 1.6))) * 100}% + ${(1 - eout(seg(v, 1.1, 1.6))) * 30}px),0)`;
-    makingAt(clamp((v - BUILD) / UNIT, 0, UNITS));
+    const h = seg(v, ...HAND), u = clamp((v - BUILD) / UNIT, 0, UNITS);
+    heroAt(seg(v, 0, DIVE), h);
+    makingAt(u);
+    const ro = seg(h, .6, 1) * (1 - seg(u, 7.6, 7.85));
+    rail.style.opacity = ro; rail.style.visibility = ro > .01 ? 'visible' : 'hidden';
+    // on phones the burger steps back for the reveal's copy
+    build.style.scale = G.bs * (G.m ? lerp(1, G.rs, eio(seg(u, 7.85, 8.45))) : 1);
   }
+  heroGeo();
   const intro = ScrollTrigger.create({ trigger: '.intro', start: 'top top', end: `+=${TOTAL * 100}%`, pin: '.intro-pin', scrub: true,
     onUpdate: s => introAt(s.progress * TOTAL), onRefresh: s => { heroGeo(); introAt(s.progress * TOTAL); } });
   const MIDS = [1.2, 2.4, 3.45, 4.5, 5.45, 6.55, 7.45];
-  railB.forEach((b, i) => b.addEventListener('click', () => glide(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start))));
+  window.__introY = v => intro.start + v / TOTAL * (intro.end - intro.start); // for the shot tools
+  window.__buildY = u => window.__introY(BUILD + u * UNIT);
+  railB.forEach((b, i) => b.addEventListener('click', () => jumpY(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start))));
 
   /* STORY: the festival road scrolls sideways on wide screens */
   const mmq = gsap.matchMedia();
@@ -422,44 +307,48 @@
   }, onRefresh: s => tvIn.style.setProperty('--scan', s.progress.toFixed(4)) });
 
   /* HANDOVERS: while a section comes in, the one it covers lags behind and dims (CSS reads --ho) */
-  [['.making', '.stars'], ['.stars', '.board'], ['.board', '.story'], ['.story', '.visit'], ['.visit', '.contact'], ['.contact', '.foot']].forEach(([a, b]) => {
+  [['#secret', '#stars'], ['#stars', '#menu'], ['#menu', '#histoire'], ['#histoire', '#lieu'], ['#lieu', '#contact'], ['#contact', '.foot']].forEach(([a, b]) => {
     const out = $(a);
     ScrollTrigger.create({ trigger: b, start: 'top bottom', end: 'top top', scrub: true,
       onUpdate: s => out.style.setProperty('--ho', eio(s.progress).toFixed(4)), onLeaveBack: () => out.style.setProperty('--ho', 0) });
   });
 
   /* each block rises in with the scroll (scrubbed, so a jump or a reversal always shows the right state) */
-  $$('[data-rise]').forEach(el => gsap.fromTo(el, { y: 70, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out',
-    scrollTrigger: { trigger: el, start: 'top 97%', end: 'top 64%', scrub: true } }));
+  // it starts as soon as its top enters, so a section's edge never arrives as an empty colour field
+  $$('[data-rise]').forEach(el => gsap.fromTo(el, { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out',
+    scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 70%', scrub: true } }));
 
   /* festival names marquee, faster with scroll speed */
   const row = $('.marquee-row');
   row.append(...[...row.children].map(n => n.cloneNode(true)));
   let mx = 0, vel = 0;
-  gsap.ticker.add(() => {
+  const tick = () => {
     vel = lerp(vel, lenis ? Math.abs(lenis.velocity) : 0, .1);
     mx -= .6 + vel * .25;
     const half = row.scrollWidth / 2;
     if (-mx > half) mx += half;
     row.style.transform = `translate3d(${mx}px,0,0)`;
-  });
+  };
+  ScrollTrigger.create({ trigger: '.story', start: 'top bottom', end: 'bottom top', onToggle: s => s.isActive ? gsap.ticker.add(tick) : gsap.ticker.remove(tick) });
 
   /* bar + dock: solid after the hero, bar tucks away while scrolling down */
   const bar = $('.bar'), dock = $('.dock');
-  let lastY = 0;
+  let lastY = 0, idle;
   addEventListener('scroll', () => {
     const y = scrollY, past = y > innerHeight * 1.4;
-    bar.classList.toggle('is-solid', past);
+    bar.classList.toggle('is-solid', y > innerHeight * .3);
     if (performance.now() > holdBar) bar.classList.toggle('is-away', past && y > lastY + 2 && !mobile());
     else bar.classList.remove('is-away');
-    dock.classList.toggle('is-on', past);
+    // the dock steps aside while reading down, and comes back on the way up or after a pause
+    if (!past || y > lastY + 2) dock.classList.remove('is-on'); else if (y < lastY - 2) dock.classList.add('is-on');
+    clearTimeout(idle); if (past) idle = setTimeout(() => dock.classList.add('is-on'), 700);
     lastY = y;
   }, { passive: true });
 
   // deep links (/#menu): the browser jumps before the pins add their height, so land again once they exist
-  addEventListener('load', () => {
+  addEventListener('load', () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
     ScrollTrigger.refresh();
     const t = location.hash && $(location.hash);
-    if (t) lenis ? lenis.scrollTo(t, { immediate: true, force: true }) : t.scrollIntoView();
-  });
+    if (t) requestAnimationFrame(() => lenis ? lenis.scrollTo(t, { immediate: true, force: true }) : t.scrollIntoView());
+  }));
 })();

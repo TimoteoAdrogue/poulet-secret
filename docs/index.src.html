@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0E0C0B">
 <title>Poulet Secret — The Best fried chicken in Suisse</title>
 <meta name="description" content="Né dans les festivals suisses, Poulet Secret sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.">
-<meta property="og:type" content="restaurant">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Poulet Secret — The Best fried chicken in Suisse">
 <meta property="og:description" content="Né dans les festivals suisses, Poulet Secret sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.">
 <meta property="og:image" content="https://timoteoadrogue.github.io/poulet-secret/assets/img/og.jpg">
@@ -16,11 +16,11 @@
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/MonaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/img/hero-chicken.webp" as="image">
-<link rel="stylesheet" href="assets/styles.css?v=3">
+<link rel="preload" href="assets/img/hero-fried.webp" as="image">
+<link rel="stylesheet" href="assets/styles.css?v=4">
 <script>document.documentElement.classList.add('js'); window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message)));</script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"Poulet Secret","servesCuisine":"Fried chicken","priceRange":"CHF","image":"https://timoteoadrogue.github.io/poulet-secret/assets/img/og.jpg",
+{"@context":"https://schema.org","@type":"Restaurant","name":"Poulet Secret","url":"https://pouletsecret.ch/","hasMenu":"https://linktr.ee/poulet.secret","servesCuisine":"Fried chicken","priceRange":"CHF","image":"https://timoteoadrogue.github.io/poulet-secret/assets/img/og.jpg",
 "address":{"@type":"PostalAddress","streetAddress":"Grand-Rue 8","postalCode":"2000","addressLocality":"Neuchâtel","addressCountry":"CH"},
 "geo":{"@type":"GeoCoordinates","latitude":46.9921955,"longitude":6.9290293},
 "email":"info@pouletsecret.ch","sameAs":["https://www.instagram.com/pouletsecret.ch/","https://www.tiktok.com/@pouletsecret","https://linktr.ee/poulet.secret"],
@@ -39,7 +39,7 @@
 </svg>
 
 <header class="bar">
-  <a class="bar-logo" href="#top" aria-label="Poulet Secret, retour en haut"><img src="assets/img/logo-white.png" alt="" width="912" height="1100"></a>
+  <a class="bar-logo" href="#top" aria-label="Poulet Secret, retour en haut"><img src="assets/img/logo-white.png" alt="" width="66" height="80"></a>
   <nav class="bar-links" aria-label="Sections">
     <a href="#menu">Le menu</a>
     <a href="#histoire">L'histoire</a>
@@ -59,7 +59,9 @@
 <!-- 1 · HERO: the logo is the window onto the shop; scrolling walks in through the chicken -->
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="hero-stage">
-    <img class="hero-photo" src="assets/img/hero-chicken.webp" alt="Du poulet frit croustillant" width="1800" height="2400" fetchpriority="high">
+    <img class="hero-photo" src="assets/img/hero-fried.webp" alt="Du poulet frit croustillant" width="1600" height="1600" fetchpriority="high">
+    <img class="hero-soft" src="assets/img/hero-fried-soft.webp" alt="" aria-hidden="true" width="400" height="400">
+    <div class="hero-dim" aria-hidden="true"></div>
     <svg class="hero-veil" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <mask id="hole" maskUnits="userSpaceOnUse" x="-50000" y="-50000" width="100000" height="100000">
@@ -70,6 +72,20 @@
       <rect class="veil-rect" x="-50000" y="-50000" width="100000" height="100000" mask="url(#hole)"/>
       <g class="rim-g" transform="matrix(.36 0 0 .36 760 50)"><use class="rim" href="#chk"/></g>
     </svg>
+    <script>/* the hero's resting frame, sized to this screen before the first paint (also the static page for reduced motion);
+      main.js reads the same geometry for the dive */
+    window.__heroRest = function () {
+      const vw = innerWidth, vh = innerHeight, m = vw < 900, sq = !m && vw / vh < 1.7, $ = s => document.querySelector(s);
+      // on short, squarer laptops the window moves right and shrinks a little, so the comb clears the status pill
+      const h0 = vh * (m ? .5 : sq ? .84 : .9), k = h0 / 2200, w0 = 1824 * k, cx = vw * (m ? .5 : sq ? .76 : .735);
+      const top = m ? vh * .06 : (vh - h0) / 2 + vh * (sq ? .07 : .03), D = Math.max(vw, vh);
+      const k0 = Math.max(h0 * 1.05 / (.64 * D), h0 * 1.06 / vh, w0 * 1.06 / vw); // .64 D: the pile's height at cover size
+      $('.hero-veil').setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+      for (const g of ['.hole-g', '.rim-g']) $(g).setAttribute('transform', `matrix(${k} 0 0 ${k} ${cx - w0 / 2} ${top})`);
+      $('.hero-photo').style.transform = `translate3d(${cx - vw / 2}px,${top + h0 / 2 - vh / 2}px,0) scale(${k0})`;
+      return { vw, vh, m, h0, k, w0, cx, top, D, k0 };
+    };
+    __heroRest();</script>
     <div class="hero-copy">
       <p class="eyebrow">Neuchâtel · Centre-ville</p>
       <h1 id="hero-title" class="hero-title">
@@ -85,6 +101,16 @@
       </div>
       <p class="hero-tags"><span>100% Fait maison</span><span>Option gluten free</span></p>
     </div>
+    <script>/* the copy enters once, when its typeface is in (or after 1.2 s anyway): no flash of the fallback font. Script
+      animations, not CSS ones, because the scroll pin later moves the hero in the DOM, which would restart a CSS animation */
+    Promise.race([document.fonts ? document.fonts.load('900 1em "Mona Sans"') : 0, new Promise(r => setTimeout(r, 1200))]).then(() => {
+      document.documentElement.classList.add('hero-in');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const go = (sel, from, ms, delay, step, easing) => document.querySelectorAll(sel).forEach((el, i) =>
+        el.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: ms, delay: delay + step * i, easing, fill: 'backwards' }));
+      go('.hero-title .l', 'translateY(60%)', 1100, 150, 90, 'cubic-bezier(.16,1,.3,1)');
+      go('.hero-copy .eyebrow, .hero-sub, .hero-copy .ctas, .hero-tags', 'translateY(24px)', 900, 450, 70, 'cubic-bezier(.33,1,.68,1)');
+    });</script>
     <p class="scroll-cue" aria-hidden="true"><span></span></p>
   </div>
 </section>
@@ -95,9 +121,8 @@
     <p class="making-head"><span class="tag">Édition limitée</span> <span class="eyebrow">Le Secret du mois</span></p>
 
     <div class="build" aria-hidden="true">
-      <svg class="build-svg" viewBox="0 0 600 640"></svg>
+      <div class="build-floor"></div>
       <img class="build-photo" src="assets/img/p08-cut.webp" alt="Le Cheesy Bacon de Poulet Secret" width="900" height="900" loading="lazy">
-      <div class="flash"></div>
     </div>
 
     <ol class="steps" aria-label="Le Cheesy Bacon, ingrédient par ingrédient">
@@ -118,7 +143,7 @@
       <div class="ctas"><a class="btn btn-red" href="#menu">Le menu</a><a class="btn btn-ink" data-order hidden target="_blank" rel="noopener">Commander</a></div>
     </div>
 
-    <div class="rail" role="group" aria-label="Étapes"><button type="button" data-go="1">01</button><button type="button" data-go="2">02</button><button type="button" data-go="3">03</button><button type="button" data-go="4">04</button><button type="button" data-go="5">05</button><button type="button" data-go="6">06</button><button type="button" data-go="7">07</button></div>
+    <div class="rail" role="group" aria-label="Étapes"><button type="button" data-go="1" aria-label="Étape 1 : Poulet frit">01</button><button type="button" data-go="2" aria-label="Étape 2 : Pain brioché">02</button><button type="button" data-go="3" aria-label="Étape 3 : Sauce Poulet Secret">03</button><button type="button" data-go="4" aria-label="Étape 4 : Bacon croustillant">04</button><button type="button" data-go="5" aria-label="Étape 5 : Cornichons">05</button><button type="button" data-go="6" aria-label="Étape 6 : Melty Cheddar">06</button><button type="button" data-go="7" aria-label="Étape 7 : Éclats de bacon">07</button></div>
   </div>
 </section>
 
@@ -135,17 +160,15 @@
     </div>
     <ul class="star-list">
       <li class="star" data-rise>
-        <svg class="star-ico" viewBox="0 0 120 120" aria-hidden="true"><path pathLength="1" d="M18 62c0-24 19-40 42-40s42 16 42 40Z M16 70h88 M18 80c10 6 20-4 30 2s20-4 30 2 18-2 24 0 M20 90h80c0 10-8 16-18 16H38c-10 0-18-6-18-16Z M40 40l2 2 M60 34l2 2 M78 42l2 2"/></svg>
         <div class="star-main"><p class="badge">★ Spicy</p><h3>Burger Spicy</h3><p class="desc">Pain brioché, sauce spicy Poulet Secret, piments rouges, melty cheddar, poulet frit, salade iceberg.</p></div>
         <div class="star-price"><p class="p">15.50<small> CHF</small></p><p class="alt">ou 21 CHF en menu</p><p class="inc">Menu +5.50 CHF : boisson (thé maison), frites, sauce.</p></div>
       </li>
       <li class="star" data-rise>
-        <svg class="star-ico" viewBox="0 0 120 120" aria-hidden="true"><path pathLength="1" d="M22 30l38 78 38-78Z M30 30c2-10 12-12 16-6 4-10 18-10 20 0 6-8 18-4 18 6 M40 50c6 2 10-2 14 2 M58 64c6 0 8-4 12 0 M48 80c4 2 8 0 10 2"/></svg>
+        <img class="star-photo" src="assets/img/m-bites.webp" alt="Bites" width="457" height="186" loading="lazy">
         <div class="star-main"><p class="badge">★ Legends</p><h3>Bites</h3><p class="aside">(sounds better in English 😏)</p><p class="desc">250 g de poulet frit maison, coupé en bouchées, sauce au choix.</p></div>
         <div class="star-price"><p class="p">16.50<small> CHF</small></p><p class="alt">ou 22 CHF en menu</p><p class="inc">Menu +5.50 CHF : boisson (thé maison), frites, sauce.</p></div>
       </li>
       <li class="star" data-rise>
-        <svg class="star-ico" viewBox="0 0 120 120" aria-hidden="true"><path pathLength="1" d="M20 44c6-14 22-14 30-6 10-10 26-6 28 6-6 10-20 14-30 8-10 8-24 4-28-8Z M44 70c6-14 22-14 30-6 10-10 26-6 28 6-6 10-20 14-30 8-10 8-24 4-28-8Z M16 96h88"/></svg>
         <div class="star-main"><p class="badge">★ Secret Tenders</p><h3>Tenders</h3><p class="desc">250 g de poulet frit maison, sauce au choix.</p></div>
         <div class="star-price"><p class="p">14.00<small> CHF</small></p><p class="alt">ou 22.50 CHF en menu</p><p class="inc">Menu +8.50 CHF : boisson (thé maison), cole slaw, pain maison, frites, sauce.</p></div>
       </li>
@@ -159,7 +182,8 @@
     <div class="tv-inner">
       <div class="board-head" data-rise>
         <h2 id="menu-title" class="big">Le menu</h2>
-        <label class="switch"><input type="checkbox" data-menu-toggle><span class="knob" aria-hidden="true"></span><span>Menu</span></label>
+        <div class="board-photo" aria-hidden="true"><img src="assets/img/m-wings.webp" alt="" width="457" height="192" loading="lazy"></div>
+        <label class="switch" title="Prix en menu"><input type="checkbox" data-menu-toggle><span class="knob" aria-hidden="true"></span><span>Menu</span></label>
       </div>
       <div class="tabs" role="tablist" aria-label="Catégories">
         <span class="tab-pill" aria-hidden="true"></span>
@@ -174,7 +198,7 @@
       </div>
 
       <div class="panels">
-      <div class="panel" role="tabpanel" id="c-chicken" aria-labelledby="t-chicken" data-plus="8.5">
+      <div class="panel" role="tabpanel" id="c-chicken" data-photo="m-wings" aria-labelledby="t-chicken" data-plus="8.5">
         <h3 class="bar-title">Crispy wings</h3>
         <ul class="items">
           <li><b>3 pieces</b><i data-p="8.50"></i></li>
@@ -187,7 +211,7 @@
         <p class="plus"><b>+8.5 CHF Menu</b> Boisson (thé maison), Cole salade, Pain maison, Frites maison, Sauce</p>
       </div>
 
-      <div class="panel" role="tabpanel" id="c-burgers" aria-labelledby="t-burgers" data-plus="5.5" hidden>
+      <div class="panel" role="tabpanel" id="c-burgers" data-photo="m-bbq" aria-labelledby="t-burgers" data-plus="5.5" hidden>
         <ul class="items">
           <li><b>L'Original</b><span>Pain brioché, sauce Poulet Secret, melty cheddar, poulet frit, cornichons, coleslaw.</span><i data-p="15.50"></i></li>
           <li><b>MCB</b><span>Pain brioché, sauce Fresh Mayo, oignons pickles, bacon, poulet frit, salade iceberg.</span><i data-p="15.50"></i></li>
@@ -199,7 +223,7 @@
         <p class="plus"><b>+5.5 CHF Menu</b> Boisson (thé maison), Frites maison, Sauce</p>
       </div>
 
-      <div class="panel" role="tabpanel" id="c-legends" aria-labelledby="t-legends" data-plus="5.5" hidden>
+      <div class="panel" role="tabpanel" id="c-legends" data-photo="m-bites" aria-labelledby="t-legends" data-plus="5.5" hidden>
         <ul class="items">
           <li><b>Special</b><span>Frites, melty cheddar, coleslaw, Secret Tenders, sauce au choix.</span><i data-p="20.00"></i></li>
           <li><b>Bites</b><span>250 g de poulet frit maison, coupé en bouchées, sauce au choix.</span><i data-p="16.50"></i></li>
@@ -214,7 +238,7 @@
         </ul>
       </div>
 
-      <div class="panel" role="tabpanel" id="c-sides" aria-labelledby="t-sides" hidden>
+      <div class="panel" role="tabpanel" id="c-sides" data-photo="m-frites" aria-labelledby="t-sides" hidden>
         <ul class="items">
           <li><b>Frites <small>(cajun dispo)</small></b><span>Faites maison</span><i data-p="4.50"></i></li>
           <li><b>Coleslaw</b><span>Faites maison</span><i data-p="4.00"></i></li>
@@ -265,19 +289,16 @@
       <div class="shots">
       <figure class="shot"><img src="assets/img/p02.webp" alt="File d'attente devant le stand Poulet Secret à Festineuch" width="1000" height="750" loading="lazy"><figcaption>Festineuch 2026 — Neuchâtel</figcaption></figure>
       <figure class="shot tall"><img src="assets/img/p03.webp" alt="Le stand Fried Chicken de Poulet Secret au Greenfield Festival" width="1000" height="750" loading="lazy"><figcaption>Greenfield Festival 2026</figcaption></figure>
-      <figure class="shot"><img src="assets/img/p04.webp" alt="Les écrans du menu au restaurant Poulet Secret à Neuchâtel" width="1000" height="750" loading="lazy"><figcaption>Poulet Secret — Neuchâtel</figcaption></figure>
-      <figure class="shot tall"><img src="assets/img/p05.webp" alt="Le stand Poulet Secret au Summerside Festival" width="1000" height="750" loading="lazy"><figcaption>Summerside Festival 2026</figcaption></figure>
-      <figure class="shot"><img src="assets/img/p06.webp" alt="Une cliente avec sa commande Poulet Secret à l'Albanifest" width="1000" height="750" loading="lazy"><figcaption>Albanifest 2026</figcaption></figure>
       <figure class="shot tall"><img src="assets/img/p07.webp" alt="L'équipe Poulet Secret dans les lettres Paléo" width="1000" height="750" loading="lazy"><figcaption>Paléo Festival 2023</figcaption></figure>
+      <figure class="shot"><img src="assets/img/p04.webp" alt="Les écrans du menu au restaurant Poulet Secret à Neuchâtel" width="1000" height="750" loading="lazy"><figcaption>Poulet Secret — Neuchâtel</figcaption></figure>
+      <figure class="shot shot-sm"><img src="assets/img/p05.webp" alt="Le stand Poulet Secret au Summerside Festival" width="1000" height="750" loading="lazy"><figcaption>Summerside Festival 2026</figcaption></figure>
+      <figure class="shot shot-sm"><img src="assets/img/p06.webp" alt="Une cliente avec sa commande Poulet Secret à l'Albanifest" width="1000" height="750" loading="lazy"><figcaption>Albanifest 2026</figcaption></figure>
       </div>
-      <div class="panel-facts">
-        <p><b>100%</b> Fait maison</p>
-        <p><b>5 ans</b> Dans les festivals suisses</p>
-        <p><b>N°1</b> Fried chicken des festivals</p>
-        <p><b>GF</b> Option gluten free</p>
+      <div class="story-end">
+        <p class="story-facts"><b>5 ans</b> Dans les festivals suisses <span aria-hidden="true">—</span> <b>N°1</b> Fried chicken des festivals</p>
+        <div class="marquee" aria-hidden="true"><div class="marquee-row"><span>Festineuch</span><span class="o">Greenfield</span><span>Fantasy Basel</span><span class="o">Venoge</span><span>Summerside</span><span class="o">Frauenfeld</span><span>Estivale Open Air</span><span class="o">Albanifest</span><span>Paléo</span></div></div>
       </div>
     </div>
-    <div class="marquee" aria-hidden="true"><div class="marquee-row"><span>Festineuch</span><span class="o">Greenfield</span><span>Fantasy Basel</span><span class="o">Venoge</span><span>Summerside</span><span class="o">Frauenfeld</span><span>Estivale Open Air</span><span class="o">Albanifest</span><span>Paléo</span></div></div>
   </div>
 </section>
 
@@ -334,7 +355,7 @@
 <footer class="foot">
   <p class="foot-word" data-rise aria-hidden="true">Poulet <span>Secret</span></p>
   <div class="wrap foot-row">
-    <a class="foot-logo" href="#top"><img src="assets/img/logo-red.png" alt="" width="912" height="1100">Poulet Secret</a>
+    <a class="foot-logo" href="#top"><img src="assets/img/logo-red.png" alt="" width="66" height="80">Poulet Secret</a>
     <nav class="foot-links" aria-label="Pied de page">
       <a href="#histoire">L'histoire</a>
       <a href="#menu">Le menu</a>
@@ -357,6 +378,7 @@
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="assets/main.js?v=3" defer></script>
+<script src="assets/main.js?v=4" defer></script>
+<script type="module" src="assets/burger3d.js?v=1"></script>
 </body>
 </html>
