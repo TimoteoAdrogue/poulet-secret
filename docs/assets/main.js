@@ -115,8 +115,9 @@
         i.classList.toggle('is-menu', !!plus);
         v.getAnimations().forEach(a => a.cancel());
         if (!animate || reduce || v.textContent === txt) { v.textContent = txt; return; }
-        v.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-55%)', opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
-          v.textContent = txt;
+        const out = v.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-55%)', opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+        out.onfinish = () => {
+          out.cancel(); v.textContent = txt;
           v.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: ease });
         };
       });
