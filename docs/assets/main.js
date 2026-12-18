@@ -140,6 +140,9 @@
   // photos fade in as they arrive instead of popping
   $$('.shot img').forEach(img => { const done = () => img.classList.add('is-loaded'); img.complete ? done() : (img.addEventListener('load', done), img.addEventListener('error', done)); });
 
+  // a link can open a menu tab on its way there (the Secret's "Le menu" opens the Burgers)
+  $$('a[data-tab]').forEach(a => a.addEventListener('click', () => selectTab($('#' + a.dataset.tab))));
+
   /* ---------------------------------------------------------------- motion (skipped for reduced motion: the static layout is the page) */
   if (reduce || !window.gsap || !window.ScrollTrigger) { $$('.star').forEach(s => s.classList.add('is-in')); addEventListener('resize', window.__heroRest); return; }
   gsap.registerPlugin(ScrollTrigger);
@@ -185,29 +188,30 @@
   }));
 
   const mobile = () => innerWidth < 900;
+  // (when it is in, the page is drawn again: the photo stood in for it until then)
+  const load3d = () => load3d.p || (load3d.p = import('./burger3d.js?v=2').then(() => introAt(intro.progress * TOTAL), () => {}));
+  addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(load3d), 2500));
 
   /* HERO: the logo is a window onto fried chicken on black. Scrolling dollies in, in one move, onto one piece; then a
      focus pull (blurred twin + darkening) and the burger's own fillet (burger3d.js) takes that piece's place */
-  const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), dim = $('.hero-dim'), copy = $('.hero-copy'), cue = $('.scroll-cue');
-  const build = $('.build'), mhead = $('.making-head');
+  const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), copy = $('.hero-copy'), cue = $('.scroll-cue');
+  const build = $('.build'), mhead = $('.making-head'), mstage = $('.making-stage');
   const F = { x: 846, y: 1186 }, S_MAX = 12;
-  const HP = { x: .34, y: .775 }, HP_W = .4; // the hero piece in hero-fried.webp (normalised): its craggy top, and its width
-  const FIL = { x: .493, y: .647, w: .5 };    // the 3D fillet at u 0, as fractions of .build's box (measured, tools/shots3d.mjs)
+  const HP = { x: .34, y: .775 }; // the hero piece in hero-fried.webp (normalised): its craggy top
   let G = {};
   function heroGeo() {
     // the resting frame (inline script in the page): window size and place, and the photo's scale behind it
-    const { vw, vh, m, h0, k, w0, cx, top, D, k0 } = window.__heroRest();
+    const { vw, vh, m, h0, k, w0, cx, top, D, k0, py } = window.__heroRest();
     // the photo at cover (object-position 51% 100%), and the hero piece on it
     const ox = (vw - D) * .51, oy = vh - D, bx = ox + HP.x * D, by = oy + HP.y * D;
-    // where the fillet sits when the build starts: the dolly ends there, so the piece becomes the fillet in place
-    build.style.translate = build.style.scale = '';
-    const st = $('.making-stage').getBoundingClientRect(), r = build.getBoundingClientRect();
-    const dest = { x: r.left - st.left + FIL.x * r.width, y: r.top - st.top + FIL.y * r.height };
-    const o = { x: build.offsetLeft + build.offsetWidth / 2, y: build.offsetTop + (m ? 0 : build.offsetHeight / 2) };
+    // where the build's camera looks when it starts (the photo frame's centre): the push ends there, in the crust
+    build.style.scale = '';
+    const st = mstage.getBoundingClientRect(), r = bphoto.getBoundingClientRect();
+    const dest = { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height / 2 };
     // the end scale keeps the photo covering the screen with the piece on that spot
     const sc1 = 1.02 * Math.max(1.5, dest.x / (bx - ox), (vw - dest.x) / (ox + D - bx), dest.y / (by - oy), (vh - dest.y) / (oy + D - by));
-    G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 },
-      k0, b: { x: bx, y: by }, pw: HP_W * D, dest, o, cw: FIL.w * r.width, sc1,
+    G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 - py },
+      k0, b: { x: bx, y: by }, dest, sc1,
       // phones: how far the burger steps back for the reveal, so its base (86% of the box) clears the reveal's title
       rs: clamp((reveal.offsetTop - build.offsetTop - 14) / (.86 * build.offsetHeight), .55, .8) };
   }
@@ -222,44 +226,50 @@
     rimG.style.opacity = 1 - seg(s, 2, 3.6);
     rimG.style.visibility = s > 3.6 ? 'hidden' : '';
     // the dolly: one continuous curve, no plateau, carrying the hero piece to where the fillet will be
-    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.1, eio(h));
+    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.6, eio(seg(h, 0, .55)));
     const d = eio(seg(p, .2, 1));
     let tx = lerp(G.pc.x, G.dest.x - G.vw / 2 - sc * (G.b.x - G.vw / 2), d), ty = lerp(G.pc.y, G.dest.y - G.vh / 2 - sc * (G.b.y - G.vh / 2), d);
     // once the window is wider than the photo's margin, the photo always covers the screen: no edge ever shows
     const cov = seg(s, 1.4, 2.4), fit = (t, o, size, v) => { const lo = v / 2 - sc * (o + size - v / 2), hi = -v / 2 - sc * (o - v / 2); return sc * size < v ? t : lerp(t, clamp(t, lo, hi), cov); };
     tx = fit(tx, G.ox, G.D, G.vw); ty = fit(ty, G.oy, G.D, G.vh);
     photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`;
-    soft.style.opacity = seg(h, 0, .6);
-    dim.style.opacity = .88 * eio(seg(h, .1, .9));
-    // the fillet fades in on the piece, at its size, then settles to its own size in the build
-    const s0 = Math.min(G.sc1 * 1.1 * G.pw / G.cw, 2.2), bs = lerp(s0, 1, eio(seg(h, .45, 1)));
-    build.style.opacity = seg(h, .15, .5);
-    G.bs = h < 1 ? bs : 1;
-    build.style.translate = h < 1 ? `${(G.dest.x - G.o.x) * (1 - bs)}px ${(G.dest.y - G.o.y) * (1 - bs)}px` : '';
+    // the rack focus: the push goes soft, and under it the build's camera is already in the fillet's crust, close enough to
+    // be soft too; it pulls back through step 01 and the crust comes sharp (burger3d.js)
+    soft.style.opacity = seg(h, 0, .4) * (1 - seg(h, .5, .62));
+    photo.style.opacity = 1 - seg(h, .36, .42); // under the soft twin by then
+    const bin = seg(h, .45, .6);
+    mstage.style.setProperty('--in', bin.toFixed(3));
+    build.style.opacity = bin;
+    const c3 = mstage.querySelector('.build-3d'), f = 14 * (1 - seg(h, .55, .95));
+    if (c3) c3.style.filter = f > .2 && bin > 0 ? `blur(${f.toFixed(1)}px)` : '';
     mhead.style.opacity = seg(h, .6, 1);
     const o = seg(p, 0, .22);
     copy.style.opacity = 1 - o;
     copy.style.translate = `${-60 * eout(o)}px 0`;
+    // what has faded out is gone: no click, no focus on the hero's links behind the build
+    copy.style.visibility = o >= .98 ? 'hidden' : '';
     cue.style.opacity = 1 - seg(p, 0, .05);
+    cue.style.visibility = p >= .05 ? 'hidden' : '';
   }
 
   /* LE SECRET DU MOIS: one progress value drives every layer, so jumps and reversals stay exact */
   // the build itself is 3D (burger3d.js, a module that loads on its own): this hands it the progress and runs the copy
   const bphoto = $('.build-photo'), steps = $$('.step'), reveal = $('.reveal'), rail = $('.rail'), railB = $$('.rail button'), redact = $('.redact');
-  const UNITS = 9, STARTS = [.15, 1.8, 2.8, 3.8, 4.8, 5.8, 6.8, 7.85, UNITS + 1];
+  const UNITS = 9, STARTS = [.7, 1.8, 2.8, 3.8, 4.8, 5.8, 6.8, 7.85, UNITS + 1];
   // each text block fades and rises in over its first .25 unit and leaves over its last .25: windows abut, never overlap
-  const show = (el, k, dy) => { el.style.opacity = k.toFixed(3); el.style.translate = `0 ${dy.toFixed(1)}px`; el.style.visibility = k > .001 ? 'visible' : 'hidden'; };
+  const show = (el, k, dy) => { el.style.opacity = k.toFixed(3); el.style.translate = `0 calc(var(--ho, 0) * 28vh + ${dy.toFixed(1)}px)`; el.style.visibility = k > .001 ? 'visible' : 'hidden'; };
   function makingAt(u) {
     window.__burgerU = u;
     if (window.__burger) window.__burger(u);
     redact.style.setProperty('--r', eio(seg(u, 3.15, 3.55)).toFixed(3));
-    // the 3D burger ends exactly on the photo; the photo then stays (it is sharper, and it is what reduced motion shows)
-    bphoto.style.opacity = seg(u, 8.16, 8.26);
+    // the 3D burger ends exactly on the photo; the photo then stays (it is sharper, and it is what reduced motion shows).
+    // Until the 3D module is in (it loads after the first paint), the photo is the build
+    bphoto.style.opacity = window.__burger ? seg(u, 8.16, 8.26) : 1;
     steps.forEach((s, i) => {
       const a = STARTS[i], b = STARTS[i + 1], k = eout(seg(u, a, a + .25)), o = eio(seg(u, b - .25, b));
       show(s, k * (1 - o), 26 * (1 - k) - 26 * o);
     });
-    const r = eout(seg(u, 7.85, 8.25));
+    const r = eout(seg(u, 7.95, 8.3));
     show(reveal, r, 30 * (1 - r));
     const cur = STARTS.findLastIndex(s => u >= s) + 1;
     railB.forEach((b, i) => b.classList.toggle('is-on', cur === i + 1));
@@ -270,12 +280,13 @@
   const DIVE = 1.3, HAND = [1.2, 1.65], BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
   function introAt(v) {
     const h = seg(v, ...HAND), u = clamp((v - BUILD) / UNIT, 0, UNITS);
+    if (v > .55) load3d();
     heroAt(seg(v, 0, DIVE), h);
     makingAt(u);
     const ro = seg(h, .6, 1) * (1 - seg(u, 7.6, 7.85));
     rail.style.opacity = ro; rail.style.visibility = ro > .01 ? 'visible' : 'hidden';
-    // on phones the burger steps back for the reveal's copy
-    build.style.scale = G.bs * (G.m ? lerp(1, G.rs, eio(seg(u, 7.85, 8.45))) : 1);
+    // on phones the burger steps back for the reveal's copy, before the copy comes in (the 3D camera follows the box)
+    build.style.scale = G.m ? lerp(1, G.rs, eio(seg(u, 7.5, 8.0))) : '';
   }
   heroGeo();
   const intro = ScrollTrigger.create({ trigger: '.intro', start: 'top top', end: `+=${TOTAL * 100}%`, pin: '.intro-pin', scrub: true,
@@ -283,7 +294,7 @@
   const MIDS = [1.2, 2.4, 3.45, 4.5, 5.45, 6.55, 7.45];
   window.__introY = v => intro.start + v / TOTAL * (intro.end - intro.start); // for the shot tools
   window.__buildY = u => window.__introY(BUILD + u * UNIT);
-  railB.forEach((b, i) => b.addEventListener('click', () => jumpY(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start))));
+  railB.forEach((b, i) => b.addEventListener('click', () => (load3d(), jumpY(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start)))));
 
   /* STORY: the festival road scrolls sideways on wide screens */
   const mmq = gsap.matchMedia();
@@ -320,8 +331,8 @@
     scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 70%', scrub: true } }));
 
   /* festival names marquee, faster with scroll speed */
-  const row = $('.marquee-row');
-  row.append(...[...row.children].map(n => n.cloneNode(true)));
+  const [row, rev] = $$('.marquee-row');
+  for (const r of [row, rev]) r.append(...[...r.children].map(n => n.cloneNode(true)));
   let mx = 0, vel = 0;
   const tick = () => {
     vel = lerp(vel, lenis ? Math.abs(lenis.velocity) : 0, .1);
@@ -329,6 +340,7 @@
     const half = row.scrollWidth / 2;
     if (-mx > half) mx += half;
     row.style.transform = `translate3d(${mx}px,0,0)`;
+    rev.style.transform = `translate3d(${-half - mx}px,0,0)`;
   };
   ScrollTrigger.create({ trigger: '.story', start: 'top bottom', end: 'bottom top', onToggle: s => s.isActive ? gsap.ticker.add(tick) : gsap.ticker.remove(tick) });
 

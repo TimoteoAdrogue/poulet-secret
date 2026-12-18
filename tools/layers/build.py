@@ -28,38 +28,7 @@ glint = cv2.dilate(((hsv_[..., 2] > 200) & (hsv_[..., 1] < 110)).astype(np.uint8
 for k in ('chicken', 'bacon'): g_ = vis[k] & glint; vis[k] &= ~g_; vis['cheese'] |= g_
 
 # ---------------------------------------------------------------- the volumes (value <= 0 inside), in world units
-def supere(P, c, r, p=2., q=2.):
-    d = (P - c) / r
-    return (np.abs(d[..., 0]) ** p + np.abs(d[..., 2]) ** p) ** (q / p) + np.abs(d[..., 1]) ** q - 1
-
-def waves(P, k, seed):  # smooth lumps: a few random plane waves
-    rng, s = np.random.default_rng(seed), 0
-    for i in range(7):
-        w = rng.normal(size=3); w /= np.linalg.norm(w)
-        s = s + np.sin(P @ (w * k * (1 + i * .41)) + rng.uniform(0, 6.3)) / (1 + i * .6)
-    return s / 2.6
-
-def disc(P, c, n, r, th):
-    d = P - c; n = np.asarray(n, float) / np.linalg.norm(n); h = d @ n
-    rad = np.linalg.norm(d - h[..., None] * n, axis=-1)
-    return (np.abs(h) / th) ** 4 + (rad / r) ** 4 - 1
-
-CHK = dict(c=np.array([.04, .27, .06]), r=np.array([.6, .11, .52]), p=2.4, q=2.6)
-def chicken(P): return supere(P, **CHK) + .16 * waves(P, 11, 1)
-def bunB(P): return supere(P, np.array([0, .08, 0]), np.array([.5, .08, .5]), 2, 4)
-def bunT(P):
-    d = P - [0, .42, 0]; up = d[..., 1] > 0
-    y = np.where(up, d[..., 1] / .19, -d[..., 1] / .03)
-    return ((d[..., 0] ** 2 + d[..., 2] ** 2) / .45 ** 2) ** np.where(up, 1.1, 2) + np.abs(y) ** np.where(up, 2.2, 4) - 1
-def bacon(P):
-    v = supere(P, **CHK)
-    x0 = np.where(P[..., 0] < .1, -.265, .47) + .025 * np.sin(14 * P[..., 2])
-    return np.maximum.reduce([(.06 - v) * 4, (v - .3) * 4, (np.abs(P[..., 0] - x0) - .075) * 12, (.19 - P[..., 1]) * 8, (-.12 - P[..., 2]) * 8])
-def pickle(P):
-    return disc(P, np.array([.09, .135, .565]), [0, .5, .87], .1, .013)
-
-SHAPES = dict(bun=(bunB, (0, .08, 0), .62), pickle=(pickle, (-.05, .16, .4), .5), chicken=(chicken, (.04, .27, .06), .78),
-              bacon=(bacon, (.1, .3, .2), .78), bunT=(bunT, (0, .5, 0), .66))
+from shapes import supere, waves, disc, CHK, chicken, bunB, bunT, bacon, pickle, SHAPES
 
 def march(fn, cen, rad, px, py, n=200):
     """first and last t inside along each pixel ray, and the t of closest approach where the ray misses"""
@@ -91,6 +60,7 @@ hull = {}
 for k, (fn, cen, rad) in SHAPES.items():
     tn, tf, vmin = march(fn, cen, rad, xx, yy)
     hull[k] = dict(tn=full(tn), tf=full(tf), sil=full(vmin) <= 0)
+hull0 = {k: h['sil'].copy() for k, h in hull.items()}  # the whole (amodal) outline: the eye plates (eye.py) need all of it
 
 # visible pixels the segmentation gave a layer but that sit far from its volume are cheddar rim: give them back to the cheese
 for k, h in (('chicken', 'chicken'), ('bacon', 'bacon'), ('bun', 'bun'), ('pickle', 'pickle')):
@@ -175,11 +145,11 @@ def plate(k, fill, clip=alpha, clone=True):
     out[vk] = rgb[vk]
     a = np.where(vk, alpha, sil * clip)
     # front and back sheets meet along the layer's outline, so a clipped edge reads as a rounded rim, not a hollow shell
-    inner = a > .5
+    inner = (a > .5) | hull0[k]  # at the volume's own outline, not where the photo clips it (the eye plates show past that)
     w = np.clip(ndimage.distance_transform_edt(inner) / 14, 0, 1) ** .5
     tn, tf = hull[k]['tn'], hull[k]['tf']; mid = (tn + tf) / 2
     hull[k]['tn'], hull[k]['tf'] = mid + (tn - mid) * w, mid + (tf - mid) * w
-    plates[k], amodal[k] = (out, a), sil
+    plates[k], amodal[k] = (out, a), hull0[k] | vk
     return out
 
 def front(fn, k):
@@ -348,7 +318,7 @@ def grid(k, mask, tn, tf, step=6):
 
 for k in ('bun', 'pickle', 'chicken', 'bacon', 'bunT', 'cheese', 'bits'):
     col, a = plates[k]
-    m = a > .02
+    m = (a > .02) | amodal.get(k, False)  # the mesh covers the whole volume; the photo's alpha is 0 past its outline
     ys, xs = np.where(m); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     rgba = np.dstack([col, (np.clip(a, 0, 1) * 255).astype(np.uint8)])[y0:y1, x0:x1]
     Image.fromarray(rgba).save(f'{OUT}/{k}.webp', quality=88, method=6)
@@ -367,10 +337,6 @@ nb, labels, stats, cents = cv2.connectedComponentsWithStats(vis['bits'].astype(n
 meta['bits'] = [dict(box=[int(v) for v in stats[i][:4]], c=[round(float(v), 1) for v in cents[i]]) for i in range(1, nb)]
 # where the pour lands: the top of the cheddar dome
 meta['pour'] = world(np.array(float(t_cheese[232, 450])), np.array(450.5), np.array(232.5)).round(4).tolist()
-sx0, sy0, sx1, sy1 = 380, 650, 440, 668
-sa = cv2.GaussianBlur(vis['cheese'].astype(np.float32), (0, 0), .8)[sy0:sy1, sx0:sx1]
-Image.fromarray(np.dstack([rgb[sy0:sy1, sx0:sx1], (sa * 255).astype(np.uint8)])).save(f'{OUT}/stream.webp', quality=90)
-cols_ = np.nonzero(sa.mean(0) > .5)[0]; meta['stream'] = dict(w=float((cols_.max() - cols_.min() + 1) * DIST / FPX), span=float((sx1 - sx0) * DIST / FPX))
 np.concatenate(blob).astype(np.float32).tofile(f'{OUT}/layers.bin')
 json.dump(meta, open(f'{OUT}/layers.json', 'w'), separators=(',', ':'))
 print({k: v['box'] for k, v in meta['layers'].items()}, len(meta['bits']), 'bits', sum(b.size for b in blob) * 4 // 1024, 'KB')

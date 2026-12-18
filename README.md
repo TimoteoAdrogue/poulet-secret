@@ -16,10 +16,16 @@ word for word, from their site, their TV menu PDF and their opening-hours story 
   `node tools/copycheck.mjs <url>` (visible text vs `source/SOURCE.md`), `node tools/perf.mjs <url> 0 1.4` (frame times),
   `python3 tools/ff_check.py <dir>` (Firefox).
 
-Photos: the client's own (pouletsecret.ch, their reel, their TV menu PDF), plus one free photo under the Unsplash License,
-used as a stand-in until the client's own shot arrives:
+Photos: the client's own (pouletsecret.ch, their reel, their TV menu PDF), plus two free photos under the Unsplash License,
+used as stand-ins until the client's own shots arrive:
 - hero fried chicken: https://unsplash.com/photos/Sj6oEgQGZBY (@barcellosfusion), `tools/hero_fried.py`
-The 3D layers use only the client's own Cheesy Bacon photo and a frame of their reel (`tools/layers/src/`), cut out with
-Apple Vision (`swift tools/cutout.swift in.jpg out.png`). The Stars and menu photos are the client's menu-board photos
+- the build's eye-level fillet, buns and pickles: https://unsplash.com/photos/a-chicken-sandwich-on-a-plate-next-to-a-basket-of-fries-8JklXjB2X3w,
+  `tools/layers/eye.py` (graded to the client's photo)
+Everything else in the 3D build is the client's own: their Cheesy Bacon photo (the end frame, the bacon, the cheddar, the
+bits, `tools/layers/build.py`), and their reel (the tray paper and the pass behind it, the sauce, the cheddar stream and the
+set-down's motion, `tools/layers/set.py`), cut out with Apple Vision (`swift tools/cutout.swift in.jpg out.png`).
+Stock video looked at for the cooks' hands and not used on the site (Pexels License): https://www.pexels.com/video/12282853/,
+https://www.pexels.com/video/29616671/, https://www.pexels.com/video/8477407/.
+The Stars and menu photos are the client's menu-board photos
 (`tools/menu_photos.py`, classical retouching of the printed labels). Font: Mona Sans (GitHub, SIL OFL).
 Motion: GSAP 3.12.5, ScrollTrigger, Lenis 1.1, three.js r169 (MIT). No AI imagery.

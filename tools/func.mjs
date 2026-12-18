@@ -4,9 +4,34 @@ const base = process.argv[2];
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-mock-keychain', '--password-store=basic'] });
 const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
 const near = async (p, sel) => p.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), sel);
+// wait for a state instead of a fixed time: under CPU load a fixed wait is what made checks flaky (20/22)
+const until = (p, fn, arg, ms = 6000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
+const go = async (p, y) => { await p.evaluate(y => { window.lenis.scrollTo(y, { immediate: true, force: true }); ScrollTrigger.update(); }, y); await p.waitForTimeout(400); };
+const buildY = (p, u) => p.evaluate(u => window.__buildY(u), u);
 let p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-const errs = []; p.on('pageerror', e => errs.push(String(e)));
-await p.goto(base, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+const reqs = []; p.on('request', r => reqs.push(r.url()));
+await p.goto(base, { waitUntil: 'networkidle' });
+// the first view stays light: three.js and the build's plates come after the first paint (R2-23)
+ok(!reqs.some(u => /three\.module|layers\.bin|burger3d/.test(u)), 'first view does not load the 3D build');
+await p.waitForTimeout(1200);
+ok(await p.evaluate(() => { const a = document.body.firstElementChild; return a.matches('a.skip') && !!document.querySelector(a.getAttribute('href')); }), 'skip link first, with a target');
+ok(await p.evaluate(() => document.querySelector('main :is(h2, h3)').tagName === 'H2'), 'an H2 comes before the step H3s');
+ok(await p.evaluate(() => +(getComputedStyle(document.querySelector('#contact input'), '::placeholder').color.match(/[\d.]+(?=\)$)/) || [1])[0] >= .9), 'form placeholders are near-white');
+// over the build the faded hero copy is gone: no click lands on it, no tab stop (R2-12)
+for (const u of [3, 8.6]) {
+  await go(p, await buildY(p, u));
+  ok(await p.evaluate(() => [...document.querySelectorAll('.hero-copy a, .scroll-cue')].every(a => { const r = a.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !a.contains(e) && getComputedStyle(a).visibility === 'hidden'; })), `hero links inert over the build (u ${u})`);
+}
+// the expired Secret: no price, and its "Le menu" opens the Burgers tab (R2-9)
+ok(await p.evaluate(() => !/CHF|\d+\.\d0/.test(document.querySelector('.reveal').textContent)), 'the reveal shows no price');
+await until(p, () => getComputedStyle(document.querySelector('.reveal')).opacity === '1');
+await p.click('.reveal a[href="#menu"]');
+ok(await until(p, () => !document.querySelector('#c-burgers').hidden && document.querySelector('#t-burgers').getAttribute('aria-selected') === 'true' && Math.abs(document.querySelector('#menu').getBoundingClientRect().top) < 4), 'reveal "Le menu" opens the Burgers tab');
+ok(await until(p, () => document.documentElement.dataset.ready === '1' || !!document.querySelector('.making canvas'), null, 15000) && await p.evaluate(() => document.querySelector('.making canvas').getAttribute('aria-hidden') === 'true'), '3D canvas is aria-hidden');
+// Stars: a row without a photo has no empty photo column (R2-10)
+ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.querySelector('img') || s.querySelector('.star-main').getBoundingClientRect().left - s.getBoundingClientRect().left < 40)), 'no empty photo column in the Stars');
+await go(p, 0); await p.waitForTimeout(600);
 // a long jump goes behind the curtain and the curtain clears again
 await p.click('.hero .ctas a[href="#menu"]'); await p.waitForTimeout(350);
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('.curtain')).clipPath !== 'inset(100% 0px 0px)'), 'long jump draws the curtain');
@@ -19,14 +44,15 @@ for (const [link, sel] of [['.bar-links a[href="#menu"]', '#menu'], ['.bar-links
 }
 // step rail
 await p.evaluate(() => window.lenis.scrollTo(innerHeight * 2, { immediate: true, force: true })); await p.waitForTimeout(600);
-await p.click('.rail button[data-go="5"]'); await p.waitForTimeout(2200);
-ok(await p.evaluate(() => getComputedStyle(document.querySelector('.step[data-step="5"]')).opacity > .95), 'rail 05 shows Cornichons');
+await p.click('.rail button[data-go="5"]');
+ok(await until(p, () => getComputedStyle(document.querySelector('.step[data-step="5"]')).opacity > .95), 'rail 05 shows Cornichons');
 // menu tabs, keyboard, toggle
-await p.evaluate(() => window.lenis.scrollTo(document.querySelector('#menu'), { immediate: true, force: true })); await p.waitForTimeout(500);
-await p.click('#t-burgers'); await p.waitForTimeout(700);
-ok(await p.evaluate(() => !document.querySelector('#c-burgers').hidden && document.querySelector('#c-chicken').hidden), 'tab Burgers opens its panel');
-await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700);
-ok(await p.evaluate(() => document.activeElement.id === 't-legends' && !document.querySelector('#c-legends').hidden), 'arrow key moves to Legends');
+await p.evaluate(() => window.lenis.scrollTo(document.querySelector('#menu'), { immediate: true, force: true }));
+await until(p, () => Math.abs(document.querySelector('#menu').getBoundingClientRect().top) < 2);
+await p.click('#t-chicken'); await p.click('#t-burgers');
+ok(await until(p, () => !document.querySelector('#c-burgers').hidden && document.querySelector('#c-chicken').hidden), 'tab Burgers opens its panel');
+await p.focus('#t-burgers'); await p.keyboard.press('ArrowRight');
+ok(await until(p, () => document.activeElement.id === 't-legends' && !document.querySelector('#c-legends').hidden), 'arrow key moves to Legends');
 await p.click('.switch'); await p.waitForTimeout(900);
 ok(await p.evaluate(() => document.querySelector('#c-legends i').textContent.startsWith('CHF 25.50')), 'menu toggle: Special 20.00 + 5.50 = 25.50');
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#c-legends i .v')).opacity === '1'), 'prices stay visible after the menu toggle');
@@ -37,8 +63,15 @@ ok(await p.evaluate(() => document.querySelector('#c-kids i .v').textContent ===
 ok(await p.evaluate(() => { const t = document.querySelector('#t-legends'), r = document.querySelector('.tab-pill').getBoundingClientRect(), b = t.getBoundingClientRect(); return Math.abs(r.left - b.left) < 2 && Math.abs(r.width - b.width) < 2; }), 'tab pill sits under the selected tab');
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('.panels')).height !== '0px' && !document.querySelector('.panels').getAnimations().length), 'panel height settles');
 // switching to a short tab must not leave the story pin stale (it used to engage 337 px late and snap)
+// every tab shows its prices (R2-1, R2-23)
+const priced = [];
+for (const id of await p.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(t => t.id))) {
+  await p.click('#' + id);
+  priced.push(await until(p, id => { const c = document.getElementById(document.getElementById(id).getAttribute('aria-controls')); const v = [...c.querySelectorAll('i .v, i')].filter(e => e.offsetParent); return !c.hidden && v.length && v.every(e => getComputedStyle(e).opacity === '1' && /\d/.test(e.textContent)) && !document.querySelector('.panels').getAnimations().length; }, id) ? '' : id);
+}
+ok(priced.every(x => !x), 'prices visible on every menu tab ' + priced.filter(Boolean).join(' '));
 await p.click('#t-desserts'); await p.waitForTimeout(1000);
-ok(await p.evaluate(() => { const t = ScrollTrigger.getAll().find(t => t.pin && t.trigger.classList.contains('story-pin')); return Math.abs(t.start - (t.pin.parentElement.getBoundingClientRect().top + scrollY)) < 2; }), 'story pin still lines up after a tab switch');
+ok(await until(p, () => { const t = ScrollTrigger.getAll().find(t => t.pin && t.trigger.classList.contains('story-pin')); return Math.abs(t.start - (t.pin.parentElement.getBoundingClientRect().top + scrollY)) < 2; }), 'story pin still lines up after a tab switch');
 // jump straight to the bottom: one-shot reveals must still fire
 await p.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true })); await p.waitForTimeout(900);
 ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.classList.contains('is-in'))), 'stars revealed after a jump to the bottom');
@@ -50,6 +83,20 @@ ok(await p.evaluate(() => document.querySelectorAll('[data-order]:not([hidden])'
 p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 await p.goto(base + '#lieu', { waitUntil: 'load' }); await p.waitForTimeout(2500);
 const t = await near(p, '#lieu'); ok(Math.abs(t) < 4, `deep link #lieu lands at top (${t}px)`);
+// phone: the hero photo covers the screen through the dive (R2-4), the window clears the copy (R2-13), the reveal title
+// is not under the burger (R2-11)
+const m = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+m.on('pageerror', e => errs.push(String(e)));
+await m.goto(base, { waitUntil: 'networkidle' }); await m.waitForTimeout(1200);
+ok(await m.evaluate(() => document.querySelector('.rim-g').getBoundingClientRect().bottom < document.querySelector('.hero-copy').firstElementChild.getBoundingClientRect().top), 'phone: the chicken clears the hero copy');
+const strip = [];
+for (const v of [1, 1.15, 1.3]) {
+  await go(m, await m.evaluate(v => window.__introY(v), v));
+  strip.push(await m.evaluate(() => Math.max(...['.hero-photo', '.hero-soft'].map(s => document.querySelector(s)).filter(e => +getComputedStyle(e).opacity > .01).map(e => { const r = e.getBoundingClientRect(); return Math.max(r.left, innerWidth - r.right); }))));
+}
+ok(strip.every(x => x <= 0.5), 'phone: hero photo covers both edges through the dive ' + strip.map(Math.round));
+await go(m, await buildY(m, 8.4));
+ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingClientRect().top >= document.querySelector('.build-photo').getBoundingClientRect().bottom - 2), 'phone: the reveal title is clear of the burger');
 // reduced motion: static page, everything readable
 const rm = await (await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
 await rm.goto(base, { waitUntil: 'networkidle' }); await rm.waitForTimeout(800);
