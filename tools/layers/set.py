@@ -1,7 +1,7 @@
 # The kitchen set, from the client's own reel (poulet-secret-v2 film/land and film/pour, read only): their printed tray
 # paper on their pass, the cook in the POULET SECRET tee behind; and their pour and their set-down.
 # Run from the repo root: python3 tools/layers/set.py
-# Out (docs/assets/burger/): set-ground.webp (the paper, top-down), set-back.webp (the cook and the shop, out of focus),
+# Out (docs/assets/burger/): set-ground.webp (the paper, top-down), set-back.webp (the shop's poster wall, out of focus),
 # stream-reel.webp (the cheddar stream, pour frames 034-078, keyed), set.json (where each sits in the world, and per
 # frame the burger's height above the paper as the cook sets it down).
 import json, os, sys, numpy as np, cv2
@@ -71,36 +71,56 @@ rl, pl = to_lab(plate)[reel_paper], to_lab(P8)[p8_paper]
 grade = lambda im: cv2.cvtColor(np.clip((to_lab(im) - rl.mean(0)) * (pl.std(0) / rl.std(0)) ** .5 + rl.mean(0) + (pl.mean(0) - rl.mean(0)) * .8, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
 paper_g = grade(plate)
 
+# ---------------------------------------------------------------- the backdrop: the shop's own poster wall, out of focus
+# (reel land/m/001, the frame before the cook steps in: the wall right of their burger, mirrored once; R3-1). It replaces
+# the cook's black tee, which read as black slabs between the layers
+ink = np.array([14, 12, 11], np.float32)
+BZ, BX, BY, BS = -5.2, (-7.0, 7.0), (-.3, 6.0), 112
+bx = np.linspace(*BX, int((BX[1] - BX[0]) * BS)); by = np.linspace(BY[1], BY[0], int((BY[1] - BY[0]) * BS))
+BXg, BYg = np.meshgrid(bx, by)
+WALL = rd('land/m/001')[0:560, 385:720]                    # right of their burger: posters, the window frame, the bar
+WALL = np.concatenate([WALL[:, ::-1], WALL], 1)
+WK, WX0 = 70.0, 4.8                                       # 1 reel px = 1/70 unit; the bar's edge (row 520) at y .05
+back = cv2.remap(WALL, ((BXg + WX0) * WK).astype(np.float32), (520 - (BYg - .05) * WK).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+back = cv2.GaussianBlur(back, (0, 0), 9)                   # further out of focus than the reel had it
+lab = to_lab(back)                                         # warm, a stop and a half under the burger
+lab[..., 0] *= .55; lab[..., 1] = 128 + (lab[..., 1] - 128) * .5 + 6; lab[..., 2] = 128 + (lab[..., 2] - 128) * .45 + 14
+back = cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
+vigf = lambda X, Y: np.clip(1.3 - np.sqrt((X / 4.2) ** 2 + ((Y - 1.2) / 3.2) ** 2), 0, 1) ** 1.1
+# the room's dark is the wall's own foot (warm), not ink: the paper's far edge and the wall's foot fade to the same colour,
+# so there is no horizon line, and the low gaps of the stack (which look onto the far paper) stay warm (R3-6)
+J = back[(BYg > .05) & (BYg < .6) & (np.abs(BXg) < 2.5)].mean(0)
+bot = np.clip((BYg - .02) / .7, 0, 1)[..., None] ** 1.5
+vig = vigf(BXg, BYg)[..., None]
+back = (back * bot + J * (1 - bot)) * vig + ink * (1 - vig)
+back += np.random.default_rng(7).normal(0, 1.2, back.shape[:2])[..., None]  # a little grain: dark gradients band without it
+Image.fromarray(np.clip(back, 0, 255).astype(np.uint8)).save(f'{OUT}/set-back.webp', quality=88, method=6)
+
 # ---------------------------------------------------------------- the ground: the paper seen from straight above
-GX, GZ, GS = (-5.0, 5.0), (-5.0, 2.2), 112  # world extent, texels per unit
+GX, GZ, GS = (-5.0, 5.0), (-5.0, 5.0), 112  # world extent, texels per unit (to z 5: a phone's camera sees that far, R3-6)
 gx = np.linspace(*GX, int((GX[1] - GX[0]) * GS)); gz = np.linspace(*GZ, int((GZ[1] - GZ[0]) * GS))
 X, Z = np.meshgrid(gx, gz)
-u, v = reel_px(X, 0 * X, Z)
+u, v = reel_px(X, 0 * X, np.minimum(Z, 2.2))  # the reel's paper ends at its counter edge (z ~1.45); past it the fade below is ink
 ground = cv2.remap(paper_g, u.astype(np.float32), v.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 # near the burger, the client's photo's own paper (sharper, and the very paper of the last frame)
-P = np.stack([X, 0 * X, Z], -1); pp = cam.project(P)
+P = np.stack([X, 0 * X, np.minimum(Z, 3.0)], -1)
+with np.errstate(all='ignore'): pp = cam.project(P)
+pp[~np.isfinite(pp) | (Z[..., None] > 2.9)] = -1e4  # behind the photo's camera
 p8 = cv2.remap(P8, pp[..., 0].astype(np.float32), pp[..., 1].astype(np.float32), cv2.INTER_CUBIC)
 ok = cv2.remap(cv2.GaussianBlur(p8_paper.astype(np.float32), (0, 0), 14) * (p8_paper > 0), pp[..., 0].astype(np.float32), pp[..., 1].astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
 edge = np.clip(np.minimum.reduce([pp[..., 0], 900 - pp[..., 0], 900 - pp[..., 1]]) / 60, 0, 1)
 w8 = np.clip(ok * edge * 1.4, 0, 1)[..., None]
 ground = ground * (1 - w8) + p8 * w8
-# one pool of light on the burger, falling to ink
-pool = np.clip(1.22 - np.sqrt((X / 2.0) ** 2 + ((Z + .25) / 2.3) ** 2), .1, 1) ** 1.5
-ink = np.array([14, 12, 11], np.float32)
-ground = ground * pool[..., None] + ink * (1 - pool[..., None])
-Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8)).save(f'{OUT}/set-ground.webp', quality=80, method=6)
-
-# ---------------------------------------------------------------- the backdrop: the cook and the shop, behind the pass
-BZ, BX, BY, BS = -5.2, (-7.0, 7.0), (-.3, 6.0), 56
-bx = np.linspace(*BX, int((BX[1] - BX[0]) * BS)); by = np.linspace(BY[1], BY[0], int((BY[1] - BY[0]) * BS))
-BXg, BYg = np.meshgrid(bx, by)
-u, v = reel_px(BXg, BYg, BZ + 0 * BXg)
-soft = cv2.GaussianBlur(plate, (0, 0), 3.2) * .82  # further out of focus than the reel had it, a stop darker
-back = cv2.remap(soft, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-vig = np.clip(1.25 - np.sqrt((BXg / 3.8) ** 2 + ((BYg - .9) / 3.0) ** 2), .1, 1) ** 1.2
-back = back * vig[..., None] + ink * (1 - vig[..., None])
-back += np.random.default_rng(7).normal(0, 1.4, back.shape[:2])[..., None]  # a little grain: dark gradients band without it
-Image.fromarray(np.clip(back, 0, 255).astype(np.uint8)).save(f'{OUT}/set-back.webp', quality=90, method=6)
+# one pool of light on the burger, a smooth round falloff (no knee: a knee drew a line on phones), longer toward the back;
+# outside it the room: the wall's warm foot at the back, ink toward the lens
+dz = Z + .25
+pool = np.exp(-2.1 * ((X / 2.1) ** 2 + (dz / np.where(dz > 0, 2.3, 3.4)) ** 2))[..., None]
+far = np.clip((.5 - Z) / 4.0, 0, 1); far = (far * far * (3 - 2 * far))[..., None]
+room = ink + (J - ink) * vigf(X, 0 * X)[..., None] * far
+ground = ground * pool + room * (1 - pool)
+near = np.clip((1.43 - Z) / .98, 0, 1)[..., None] ** 1.5  # the reel's counter edge (z ~1.45) fades out toward the lens
+ground = ground * near + ink * (1 - near)
+Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8)).save(f'{OUT}/set-ground.webp', quality=82, method=6)
 
 # ---------------------------------------------------------------- the set-down: the burger's height above the paper (frames 004-026)
 # (the cook's gloves of these frames were keyed and tried as an overlay; at 1440 the 720 px reel is soft beside the plates

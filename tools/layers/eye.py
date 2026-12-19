@@ -103,30 +103,65 @@ fm = np.where(dirt, 1, fm)[..., None] * (xx < 1060)[..., None]
 heel = np.clip(A * (1 - fm) + fillimg * fm, 0, 255).astype(np.uint8)
 hea = al * np.clip((yy - rim[None, :] + 1) / 2.5, 0, 1) * (yy > 960) * (xx > 360)
 
-# ---- bacon: the client's own strips, from p08 (sharp at the size the build shows them): the folded strip from the left
-# and the curl from the right, each emerging from under the cheddar. Two clusters, so several strips show at each end.
+# ---- bacon: one continuous row of crispy bacon across the fillet (R3-4), from varied real pieces: the client's own two
+# ends from p08 (a folded strip and a curl, their cheddar taken off) and two crispy strips from Pexels 12282853 at 72 s
+# (no hands), graded to the client's bacon. Each piece varies in scale (.95-1.35), rotation and side, so no stamp repeats;
+# they overlap and shade each other, so the row reads as one layer. Split in two plates (the p08 volumes left and right)
 P8 = rd('docs/assets/img/p08.webp').astype(np.float32)
-vb = cv2.GaussianBlur((np.asarray(Image.open('tools/layers/out/vis-bacon.png').convert('L')) > 0).astype(np.float32), (0, 0), .9)
-def piece(x0, y0, x1, y1, keep):
-    m = vb[y0:y1, x0:x1] * poly((y1 - y0, x1 - x0), [(x - x0, y - y0) for x, y in keep])
-    m = cv2.GaussianBlur(m, (0, 0), .6)
-    return P8[y0:y1, x0:x1], m
-fold = piece(205, 500, 365, 615, [(205, 545), (290, 500), (330, 520), (365, 560), (365, 600), (300, 615), (240, 612), (205, 580)])
-curl = piece(745, 515, 830, 640, [(745, 520), (800, 515), (830, 560), (830, 640), (770, 640), (745, 600)])
-def place(canvas, alpha, pc, x, y, s, rot=0, flip=False):
+vb = np.asarray(Image.open('tools/layers/out/vis-bacon.png').convert('L')) > 0
+def fill_clean(m, close=5):
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m); m = (lab == 1 + np.argmax(st[1:, 4])).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((close, close), np.uint8))
+    ff = m.copy(); cv2.floodFill(ff, np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8), (0, 0), 1)
+    m = ((m | (1 - ff)) > 0).astype(np.float32)                       # holes filled
+    return (cv2.GaussianBlur(m, (0, 0), 2.2) > .5).astype(np.float32)  # the low-res mask's stair steps rounded
+def p8piece(x0, y0, x1, y1, keep):
+    rgb = P8[y0:y1, x0:x1].copy(); h_ = cv2.cvtColor(rgb.astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+    ched = (h_[..., 0] > 13) & (h_[..., 1] > 130) & (h_[..., 2] > 140)   # their cheddar, touching the bacon
+    m = vb[y0:y1, x0:x1] & poly((y1 - y0, x1 - x0), [(x - x0, y - y0) for x, y in keep]) & ~(cv2.dilate(ched.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+    return rgb, cv2.GaussianBlur(cv2.erode(fill_clean(m), np.ones((3, 3), np.uint8)), (0, 0), .7)
+fold = p8piece(205, 500, 365, 615, [(226, 540), (290, 500), (330, 520), (348, 548), (336, 588), (300, 612), (245, 612), (228, 585)])
+curl = p8piece(745, 515, 830, 640, [(752, 528), (800, 515), (830, 560), (830, 628), (770, 632), (750, 600)])
+F72 = f'{SRC}/px-72-bacon.png'   # (cached crop of the clip's frame at 72 s)
+if not os.path.exists(F72):
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', '72', '-i', PX, '-frames:v', '1', '-vf', 'crop=400:200:1480:440', F72], check=True)
+F72 = rd(F72).astype(np.float32)
+bref = P8[vb & (cv2.erode(vb.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)]
+def strip(pts, pad=6):
+    pts = [(x - 1480, y - 440) for x, y in pts]
+    xs_, ys_ = zip(*pts); x0, y0, x1, y1 = min(xs_) - pad, min(ys_) - pad, max(xs_) + pad, max(ys_) + pad
+    rgb = F72[y0:y1, x0:x1].copy()
+    m = fill_clean(poly(rgb.shape, [(x - x0, y - y0) for x, y in pts]) & ((rgb[..., 0] - rgb[..., 1]) > 38), 9)  # bacon is red, the griddle brown
+    s_, r_ = to_lab(rgb), to_lab(bref.reshape(-1, 1, 3)).reshape(-1, 3); mm = m > .5
+    mu, sd = s_[mm].mean(0), s_[mm].std(0) + 1e-3
+    rgb = cv2.cvtColor(np.clip((s_ - mu) * (r_.std(0) / sd) ** .6 + mu + (r_.mean(0) - mu) * .75, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
+    rgb = cv2.resize(rgb, None, fx=.7, fy=.7, interpolation=cv2.INTER_AREA); m = cv2.resize(m, None, fx=.7, fy=.7, interpolation=cv2.INTER_AREA)
+    return rgb, cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)), (0, 0), .7)
+sA = strip([(1500, 500), (1545, 487), (1605, 475), (1660, 467), (1705, 465), (1750, 475), (1765, 495), (1755, 525), (1705, 530), (1640, 555), (1580, 565), (1530, 555), (1500, 530)])
+sB = strip([(1660, 545), (1730, 540), (1780, 537), (1830, 540), (1852, 545), (1850, 560), (1820, 590), (1770, 610), (1720, 620), (1670, 615), (1640, 590)])
+def place(canvas, alpha, pc, x, y, s, rot=0, flip=False, tone=1.):
     rgb, a = pc
     if flip: rgb, a = rgb[:, ::-1], a[:, ::-1]
     M = cv2.getRotationMatrix2D((rgb.shape[1] / 2, rgb.shape[0] / 2), rot, s); M[:, 2] += [x - rgb.shape[1] / 2, y - rgb.shape[0] / 2]
-    r = cv2.warpAffine(np.ascontiguousarray(rgb), M, canvas.shape[1::-1], flags=cv2.INTER_LANCZOS4)
+    r = cv2.warpAffine(np.ascontiguousarray(rgb), M, canvas.shape[1::-1], flags=cv2.INTER_LANCZOS4) * tone
     aa = cv2.warpAffine(np.ascontiguousarray(a), M, canvas.shape[1::-1], flags=cv2.INTER_LINEAR)[..., None]
+    sh = cv2.GaussianBlur(cv2.warpAffine(aa[..., 0], np.float32([[1, 0, 0], [0, 1, 5]]), canvas.shape[1::-1]), (0, 0), 4)[..., None] * alpha[..., None]
+    canvas[:] = canvas * (1 - .35 * sh * (1 - aa))                   # each piece shades the ones it lies on
     canvas[:] = canvas * (1 - aa) + r * aa; alpha[:] = alpha + aa[..., 0] * (1 - alpha)
-def cluster(parts):
-    c = np.zeros((170, 360, 3), np.float32); a = np.zeros((170, 360), np.float32)
-    for pc, x, y, s, rot, fl in parts: place(c, a, pc, x, y, s, rot, fl)
-    return np.clip(c, 0, 255).astype(np.uint8), a
-# left end: a folded strip lying back on the fillet, a curl hanging over the end in front of it; the right end mirrors it
-bacL = cluster([(fold, 120, 92, 1.3, 10, False), (curl, 255, 100, 1.25, 78, True), (fold, 205, 80, 1.45, -4, True)])
-bacR = cluster([(fold, 240, 92, 1.3, -10, True), (curl, 105, 100, 1.25, -78, False), (fold, 155, 80, 1.45, 4, False)])
+ROW = [  # back to front: (piece, x, y, scale, rotation, mirrored, tone) on a 1400 px row (1.16 units). As in the client's
+    # photo, the folded strip sticks out at the left end and the curl at the right; strips carry the row between them, a
+    # continuous back band (under the crown) and a front band whose lower edge droops over the fillet
+    (sA, 300, 205, 1.3, 3, False, .86), (sB, 520, 200, 1.35, -4, True, .88), (sA, 760, 205, 1.3, -2, False, .85), (sB, 990, 200, 1.35, 5, False, .88),
+    (sA, 1150, 208, 1.15, -6, True, .86),
+    (sB, 420, 232, 1.2, 2, False, 1.), (sA, 650, 236, 1.25, -3, True, 1.), (sB, 880, 234, 1.2, 4, True, .97), (sA, 1065, 236, 1.1, -4, False, 1.),
+    (fold, 150, 222, 1.35, 6, False, 1.), (curl, 1238, 228, 1.0, -12, False, 1.)]
+row = np.zeros((300, 1400, 3), np.float32); row_a = np.zeros((300, 1400), np.float32)
+for pc, x, y, s_, rot, fl, tone in ROW: place(row, row_a, pc, x, y, s_, rot, fl, tone)
+ys_, xs_ = np.nonzero(row_a > .02); ry0, ry1, rx0, rx1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
+row, row_a = np.clip(row[ry0:ry1, rx0:rx1], 0, 255).astype(np.uint8), row_a[ry0:ry1, rx0:rx1]
+RW, RX0, MID = 1.16 * (rx1 - rx0) / 1400, -.58 + 1.16 * rx0 / 1400, (rx1 - rx0) // 2  # the row's width and left edge in world x
+bacL = (row[:, :MID + 8], row_a[:, :MID + 8]); bacR = (row[:, MID - 8:], row_a[:, MID - 8:])  # 16 px overlap: no seam
 
 # ---- sauce: the client's yellow runs, from under their bun down their fillet (reel landing shot, cook gone: frame 030)
 R0 = rd(REEL); rh = cv2.cvtColor(R0, cv2.COLOR_RGB2HSV).astype(np.float32)
@@ -152,7 +187,7 @@ def crop(rgb, a, thr=.02):
     return rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
 TOPY = TOP + .006  # the crown's lip just above its volume's flat underside, so that underside never shows a texel
 PL = {'bunT': crop(bunT_rgb, a_top), 'chicken': crop(fil_rgb, a_fil), 'pickle': crop(A, a_pk), 'bun': crop(heel, hea),
-      'baconL': crop(*bacL), 'baconR': crop(*bacR)}
+      'baconL': bacL, 'baconR': bacR}
 # one grade per plate: halfway (mean and spread, in Lab) to the client's own pixels of that layer in p08, so the eye-level
 # plates and the photo they cross-fade into share their light
 for k, ref in (('bunT', 'bun'), ('bun', 'bun'), ('chicken', 'chicken'), ('pickle', 'pickle')):
@@ -161,10 +196,40 @@ for k, ref in (('bunT', 'bun'), ('bun', 'bun'), ('chicken', 'chicken'), ('pickle
     PL[k] = (lab_shift(r, a > .5, P8[vm].astype(np.uint8), .5), a)
 
 
+# ---- the cut edges (R3-3): the plates were cut where the next layer sat in the photo, so they ran ruler-straight. Only alpha
+# is taken away (no pixel is invented): the fillet's top and underside get a lumpy breading outline with a darker lip (the
+# crust turns away from the lens) and its right end is rounded; the bun faces bow gently, with a toasted lip
+rng = np.random.default_rng(3)
+def fbm(n, sc):
+    o = np.zeros(n)
+    for st_, amp in sc: k_ = rng.normal(0, 1, n // st_ + 3); o += amp * np.interp(np.arange(n) / st_, np.arange(len(k_)), k_)
+    return o
+def recut(rgb, a, side, drop, lip, dark):
+    H_ = a.shape[0]; yy_ = np.arange(H_)[:, None]; m = a > .5
+    if side == 'top':
+        ne = np.where(m.any(0), m.argmax(0), H_) + drop
+        keep, d = np.clip((yy_ - ne) / 1.6, 0, 1), yy_ - ne
+    else:
+        ne = np.where(m.any(0), H_ - 1 - m[::-1].argmax(0), -1) - drop
+        keep, d = np.clip((ne - yy_) / 1.6, 0, 1), ne - yy_
+    rim = np.clip(1 - d / lip, 0, 1) * (d >= 0)
+    return (rgb * (1 - dark * rim[..., None])).clip(0, 255).astype(np.uint8), a * keep
+sm = lambda v, s_=1.2: cv2.GaussianBlur(v.reshape(1, -1).astype(np.float32), (0, 0), s_).ravel()
+r, a = PL['chicken']; H_, W_ = a.shape
+r, a = recut(r, a, 'top', sm(4 + np.abs(fbm(W_, [(90, 7), (28, 4), (7, 1.6)]))), 9, .28)
+r, a = recut(r, a, 'bottom', sm(3 + np.abs(fbm(W_, [(80, 5), (24, 3), (6, 1.2)]))), 7, .2)
+yy_, xx_ = np.mgrid[0:H_, 0:W_]; cx_, cy_, rx_, ry_ = .842 * W_, .49 * H_, .146 * W_, .49 * H_   # the knife-blade end, rounded
+a = a * np.where(xx_ > cx_, np.clip((1 - ((xx_ - cx_) / rx_) ** 2 - ((yy_ - cy_) / ry_) ** 2) * 25, 0, 1), 1)
+PL['chicken'] = (r, a)
+for k, side in (('bun', 'top'), ('bunT', 'bottom')):
+    r, a = PL[k]; W_ = a.shape[1]; xn = (np.arange(W_) - W_ / 2) / (W_ / 2)
+    PL[k] = recut(r, a, side, sm(11 * xn ** 2 + np.abs(fbm(W_, [(60, 2.2), (15, 1.0)]))), 6, .22)
+
+
 # where each plate sits, in world x/y at the layer's rest pose (projected along z): left, bottom, width, and the squash of
 # its height (A's burger is chunkier than the client's; a little squash keeps the stack near their proportions)
 PLACE = dict(bun=(-.5, -.004, 1.0, .8), pickle=(-.33, .105, .43, .8), chicken=(-.55, .2, 1.19, .84), bunT=(-.452, TOPY, .904, .86),
-             baconL=(-.66, .4, .38, .85), baconR=(.28, .4, .38, .85))
+             baconL=(RX0, .385, RW * (MID + 8) / row.shape[1], .85), baconR=(RX0 + RW * (MID - 8) / row.shape[1], .385, RW * (row.shape[1] - MID + 8) / row.shape[1], .85))
 VOL = {'bun': 'bun', 'pickle': 'pickle', 'chicken': 'chicken', 'bunT': 'bunT', 'baconL': 'bacon', 'baconR': 'bacon'}
 meta = {}
 zz = np.linspace(-.9, .9, 91)
@@ -188,9 +253,25 @@ wx, wy = sx_ + (jj + .5) / sauce[1].shape[1] * sw2, sy_ + sh2 - (ii + .5) / sauc
 fu, fv = (wx - fx0) / fw * fa_.shape[1], (fy0 + fh - wy) / fh * fa_.shape[0]
 on_fil = cv2.remap(cv2.erode(fa_.astype(np.float32), np.ones((9, 9), np.uint8)), fu.astype(np.float32), fv.astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
 sauce = (sauce[0], sauce[1] * np.clip(on_fil * 1.5, 0, 1))
+# R3-10: the reel's runs read as cheddar (flat, saturated yellow, cut with straight edges), and their top was one straight
+# peach strip along the fillet. The strip goes (only the runs that come from under the bun keep their top); the outlines are
+# rounded (no straight cut is left) and thinned; the colour goes 35 % less saturated, toward peach; glossy, a little
+# translucent (CONFIRM: the sauce's real colour)
+sr_, sa_ = sauce[0].astype(np.float32), sauce[1].copy()
+runs = cv2.dilate((sa_[30:60] > .5).any(0).astype(np.uint8).reshape(1, -1), np.ones((1, 11), np.uint8)).ravel() > 0
+sa_[:30] *= runs[None, :]
+sa_ = (cv2.GaussianBlur(cv2.erode((sa_ > .5).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))), (0, 0), 6) > .42).astype(np.float32)
+sa_ = cv2.GaussianBlur(sa_, (0, 0), .8)
+lab = to_lab(sr_); hiL = np.percentile(lab[..., 0][sa_ > .5], 85)
+lab[..., 0] = np.minimum(lab[..., 0] * 1.04 + 6, 255); lab[..., 1] = 128 + (lab[..., 1] - 128) * .65 + 5; lab[..., 2] = 128 + (lab[..., 2] - 128) * .65
+hi = np.clip((lab[..., 0] - hiL) / max(255 - hiL, 1) * 2.5, 0, 1)[..., None]
+sr_ = cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
+sr_ = 255 - (255 - sr_) * (1 - .45 * hi)        # a gloss on the brightest 15 %
+sauce = (sr_.clip(0, 255).astype(np.uint8), sa_ * .85)
 Image.fromarray(np.dstack([sauce[0], np.clip(sauce[1] * 255, 0, 255).astype(np.uint8)])).save(f'{OUT}/eye-sauce.webp', quality=88, method=6)
 Image.fromarray((arr * 255).astype(np.uint8)).resize((sauce[0].shape[1] // 2, sauce[0].shape[0] // 2), Image.BILINEAR).save(f'{OUT}/eye-sauce-t.png', optimize=True)
-json.dump(meta, open(f'{OUT}/eye.json', 'w'), separators=(',', ':'))
+old = json.load(open(f'{OUT}/eye.json')) if os.path.exists(f'{OUT}/eye.json') else {}
+json.dump({**old, **meta}, open(f'{OUT}/eye.json', 'w'), separators=(',', ':'))   # (glove.py's rect is kept)
 print('sauce', sauce[0].shape[1], 'x', sauce[0].shape[0], meta['sauce'])
 
 # check sheet: the closed stack at eye level on ink, every plate at its rectangle (no 3D: a flat stand-in)

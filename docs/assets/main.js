@@ -111,7 +111,8 @@
     $$('.panel').forEach(p => {
       const plus = toggle.checked ? parseFloat(p.dataset.plus || 0) : 0;
       $$('i[data-p]', p).forEach(i => {
-        const v = $('.v', i), txt = `CHF ${(parseFloat(i.dataset.p) + plus).toFixed(2)}`;
+        // (the menu's own string while the toggle is off, R3-23; the computed "en menu" price when it is on)
+        const v = $('.v', i), txt = !plus && i.dataset.t || `CHF ${(parseFloat(i.dataset.p) + plus).toFixed(2)}`;
         i.classList.toggle('is-menu', !!plus);
         v.getAnimations().forEach(a => a.cancel());
         if (!animate || reduce || v.textContent === txt) { v.textContent = txt; return; }
@@ -189,13 +190,15 @@
 
   const mobile = () => innerWidth < 900;
   // (when it is in, the page is drawn again: the photo stood in for it until then)
-  const load3d = () => load3d.p || (load3d.p = import('./burger3d.js?v=2').then(() => introAt(intro.progress * TOTAL), () => {}));
+  const load3d = () => load3d.p || (load3d.p = import('./burger3d.js?v=3').then(() => introAt(intro.progress * TOTAL), () => {}));
   addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(load3d), 2500));
+  // (and at the first sign of scrolling: on a slow link every second counts, R3-7)
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => load3d(), { once: true, passive: true });
 
   /* HERO: the logo is a window onto fried chicken on black. Scrolling dollies in, in one move, onto one piece; then a
      focus pull (blurred twin + darkening) and the burger's own fillet (burger3d.js) takes that piece's place */
   const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), copy = $('.hero-copy'), cue = $('.scroll-cue');
-  const build = $('.build'), mhead = $('.making-head'), mstage = $('.making-stage');
+  const build = $('.build'), mstage = $('.making-stage'), still = $('.build-still');
   const F = { x: 846, y: 1186 }, S_MAX = 12;
   const HP = { x: .34, y: .775 }; // the hero piece in hero-fried.webp (normalised): its craggy top
   let G = {};
@@ -235,14 +238,11 @@
     photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`;
     // the rack focus: the push goes soft, and under it the build's camera is already in the fillet's crust, close enough to
     // be soft too; it pulls back through step 01 and the crust comes sharp (burger3d.js)
-    soft.style.opacity = seg(h, 0, .4) * (1 - seg(h, .5, .62));
+    soft.style.opacity = seg(h, 0, .4) * (1 - seg(h, .56, .66)); // (out only once the build is mostly in: no dip in the light, R3-8)
     photo.style.opacity = 1 - seg(h, .36, .42); // under the soft twin by then
     const bin = seg(h, .45, .6);
     mstage.style.setProperty('--in', bin.toFixed(3));
     build.style.opacity = bin;
-    const c3 = mstage.querySelector('.build-3d'), f = 14 * (1 - seg(h, .55, .95));
-    if (c3) c3.style.filter = f > .2 && bin > 0 ? `blur(${f.toFixed(1)}px)` : '';
-    mhead.style.opacity = seg(h, .6, 1);
     const o = seg(p, 0, .22);
     copy.style.opacity = 1 - o;
     copy.style.translate = `${-60 * eout(o)}px 0`;
@@ -263,8 +263,11 @@
     if (window.__burger) window.__burger(u);
     redact.style.setProperty('--r', eio(seg(u, 3.15, 3.55)).toFixed(3));
     // the 3D burger ends exactly on the photo; the photo then stays (it is sharper, and it is what reduced motion shows).
-    // Until the 3D module is in (it loads after the first paint), the photo is the build
-    bphoto.style.opacity = window.__burger ? seg(u, 8.16, 8.26) : 1;
+    // Until the 3D is ready (it loads after the first paint; window.__burger is set once its photos are in), the fillet
+    // still stands in for it, and the finished burger shows only at the reveal, as it would have (R3-7)
+    const ready = !!window.__burger;
+    bphoto.style.opacity = ready ? seg(u, 8.16, 8.26) : seg(u, 7.85, 8.0);
+    still.style.opacity = ready ? 0 : 1 - seg(u, 7.85, 8.0);
     steps.forEach((s, i) => {
       const a = STARTS[i], b = STARTS[i + 1], k = eout(seg(u, a, a + .25)), o = eio(seg(u, b - .25, b));
       show(s, k * (1 - o), 26 * (1 - k) - 26 * o);
@@ -280,10 +283,19 @@
   const DIVE = 1.3, HAND = [1.2, 1.65], BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
   function introAt(v) {
     const h = seg(v, ...HAND), u = clamp((v - BUILD) / UNIT, 0, UNITS);
-    if (v > .55) load3d();
+    if (v > .02) load3d();
     heroAt(seg(v, 0, DIVE), h);
     makingAt(u);
-    const ro = seg(h, .6, 1) * (1 - seg(u, 7.6, 7.85));
+    // the rack focus: the build comes sharp over the hand-off, and starts in the hero photo's gold (its crumb), then warms
+    // to the fillet's own colour over the first half unit (R3-8)
+    const f = 14 * (1 - seg(h, .55, .95)), g = 1 - seg(u, 0, .5);
+    const fl = (f > .2 ? `blur(${f.toFixed(1)}px) ` : '') + (g > .01 ? `brightness(${(1 + .52 * g).toFixed(3)}) hue-rotate(${(15 * g).toFixed(1)}deg) saturate(${(1 - .2 * g).toFixed(3)})` : '');
+    for (const el of [mstage.querySelector('.build-3d'), still]) if (el) el.style.filter = h > .45 ? fl : '';
+    // the canvas mask (a floor of .62 under the step copy) comes in with the first step only: no murky right half on the
+    // hand-off, where there is no copy to read (R3-19)
+    mstage.style.setProperty('--mk', (1 - .38 * seg(u, .55, .8)).toFixed(3));
+    // the rail arrives once the crust is sharp (R3-8)
+    const ro = seg(u, .3, .6) * (1 - seg(u, 7.6, 7.85));
     rail.style.opacity = ro; rail.style.visibility = ro > .01 ? 'visible' : 'hidden';
     // on phones the burger steps back for the reveal's copy, before the copy comes in (the 3D camera follows the box)
     build.style.scale = G.m ? lerp(1, G.rs, eio(seg(u, 7.5, 8.0))) : '';
@@ -295,6 +307,7 @@
   window.__introY = v => intro.start + v / TOTAL * (intro.end - intro.start); // for the shot tools
   window.__buildY = u => window.__introY(BUILD + u * UNIT);
   railB.forEach((b, i) => b.addEventListener('click', () => (load3d(), jumpY(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start)))));
+  addEventListener('burger-ready', () => introAt(intro.progress * TOTAL));
 
   /* STORY: the festival road scrolls sideways on wide screens */
   const mmq = gsap.matchMedia();

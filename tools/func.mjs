@@ -97,6 +97,34 @@ for (const v of [1, 1.15, 1.3]) {
 ok(strip.every(x => x <= 0.5), 'phone: hero photo covers both edges through the dive ' + strip.map(Math.round));
 await go(m, await buildY(m, 8.4));
 ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingClientRect().top >= document.querySelector('.build-photo').getBoundingClientRect().bottom - 2), 'phone: the reveal title is clear of the burger');
+// slow link (R3-7): at 1.5 Mbit/s, the stage never shows the finished burger before step 07, and is never empty: until the
+// 3D is ready (window.__burger, set once its photos are in) the fillet still stands in for it
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), sp = await ctx.newPage(), cdp = await ctx.newCDPSession(sp);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.5e6 / 8, uploadThroughput: .75e6 / 8 });
+  const t0 = Date.now(); await sp.goto(base, { waitUntil: 'domcontentloaded' });
+  const finished = [], empty = []; let n = 0, ready3d = 0;
+  for (const T of [1, 3, 10, 16]) {
+    await sp.waitForTimeout(Math.max(0, T * 1000 - (Date.now() - t0)));
+    for (const u of [1, 2.5, 5]) {
+      const st = await sp.evaluate(u => {
+        if (!window.__buildY || !window.lenis) return null;   // (the page's scripts are not in yet: nothing to scroll)
+        window.lenis.scrollTo(window.__buildY(u), { immediate: true, force: true }); ScrollTrigger.update();
+        const ph = document.querySelector('.build-photo'), still = document.querySelector('.build-still'), c = document.querySelector('.build-3d');
+        const vis = e => e && +getComputedStyle(e).opacity > .9 && getComputedStyle(e).visibility !== 'hidden';
+        return { photo: +getComputedStyle(ph).opacity > .05 && ph.complete && ph.naturalWidth > 0,
+          content: (!!window.__burger && document.documentElement.dataset.ready === '1' && vis(c)) || (vis(still) && still.complete && still.naturalWidth > 0) };
+      }, u);
+      if (!st) continue; n++; ready3d += await sp.evaluate(() => +!!window.__burger);
+      if (st.photo) finished.push(`${T}s/u${u}`);
+      if (!st.content && T >= 3) empty.push(`${T}s/u${u}`);
+    }
+  }
+  ok(n >= 9 && !finished.length, `slow link: no finished-burger photo before step 07 (${n} samples, 3D ready in ${ready3d}) ` + finished.join(' '));
+  ok(!empty.length, 'slow link: the stage is never empty (still, then 3D) ' + empty.join(' '));
+  await ctx.close();
+}
 // reduced motion: static page, everything readable
 const rm = await (await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
 await rm.goto(base, { waitUntil: 'networkidle' }); await rm.waitForTimeout(800);

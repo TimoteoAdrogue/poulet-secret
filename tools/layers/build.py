@@ -330,7 +330,14 @@ for k in ('bun', 'pickle', 'chicken', 'bacon', 'bunT', 'cheese', 'bits'):
 fy0, fx0 = meta['layers']['cheese']['box'][1], meta['layers']['cheese']['box'][0]
 fl = cv2.resize(flow.astype(np.float32), (N, N), interpolation=cv2.INTER_LINEAR)
 bw, bh = meta['layers']['cheese']['box'][2:]
+fl = cv2.GaussianBlur(fl, (0, 0), 3)   # a soft reveal front (R3-17)
 Image.fromarray((fl[fy0:fy0 + bh, fx0:fx0 + bw] * 255).astype(np.uint8)).resize((bw // 2, bh // 2), Image.BILINEAR).save(f'{OUT}/cheese-flow.png')
+# where the cheddar plate only covers bacon bits (R3-17): there its colour is inpainted, and on the dome's outline it read
+# as a dark ragged rim until the bits landed. burger3d.js hides these pixels until then (the last frame is unchanged)
+cf = cv2.morphologyEx(vis['cheese'].astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+cf = ndimage.binary_fill_holes(cf)                       # the cheddar's own outline, bits on it included
+bo = cv2.dilate((vis['bits'] & ~cf).astype(np.uint8) * 255, np.ones((5, 5), np.uint8))
+Image.fromarray(bo[fy0:fy0 + bh, fx0:fx0 + bw]).resize((bw // 2, bh // 2), Image.BILINEAR).save(f'{OUT}/cheese-bits.png')
 
 # the bacon bits, one piece each, so they can fall one by one
 nb, labels, stats, cents = cv2.connectedComponentsWithStats(vis['bits'].astype(np.uint8), 8)

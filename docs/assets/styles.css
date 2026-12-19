@@ -92,8 +92,6 @@ b { font-weight: 700; }
 /* ------------------------------------------------------------- making: the dark studio, static by default, staged when .motion */
 .making { background: var(--ink); color: #fff; }
 .making-stage { position: relative; padding: 110px var(--gut) 90px; display: grid; gap: 40px; }
-.making-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.making-head .eyebrow { color: var(--red); }
 .tag { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .build { position: relative; width: min(560px, 100%); aspect-ratio: 600 / 640; margin-inline: auto; }
 /* the 3D build (burger3d.js): a canvas larger than the box, so the exploded layers have room above and around */
@@ -112,7 +110,8 @@ b { font-weight: 700; }
 .step .chip { justify-self: start; margin-top: 10px; padding: 5px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--red); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .redact { position: relative; display: inline-block; }
 .redact::after { content: ""; position: absolute; left: -3px; right: -3px; top: .08em; bottom: 0; border-radius: 2px; background: var(--red); transform-origin: left; transform: scaleX(var(--r, 1)); }
-.redact::before { content: "SECRET"; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 800 .62em/1 "Mona Sans", system-ui, sans-serif; letter-spacing: .2em; color: #fff; opacity: var(--r, 1); }
+/* the label is printed on the bar: it is uncovered with it, never next to the words it hides (R3-18) */
+.redact::before { content: "SECRET"; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 800 .62em/1 "Mona Sans", system-ui, sans-serif; letter-spacing: .2em; color: #fff; clip-path: inset(0 calc((1 - var(--r, 1)) * 100%) 0 0); }
 .reveal-title { font: var(--display); line-height: 1.04; font-stretch: 75%; text-transform: uppercase; font-size: clamp(64px, 9vw, 150px); color: var(--red); }
 .reveal .desc { max-width: 30em; margin: 14px 0 18px; font-size: 17px; color: rgba(255,255,255,.86); }
 .reveal .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding-top: 16px; border-top: 2px solid rgba(255,255,255,.5); font-weight: 600; }
@@ -123,13 +122,15 @@ b { font-weight: 700; }
 
 /* staged: every step, the reveal and the rail follow the scroll (main.js makingAt), no timed transitions */
 .motion .making-stage { height: 100vh; height: 100svh; padding: 0; display: block; overflow: hidden; background: none; }
-.motion .making-head { position: absolute; z-index: 3; top: 96px; left: auto; right: var(--gut); width: min(40vw, 560px); }
 .motion .build { position: absolute; z-index: 1; left: 4vw; top: 54%; width: min(56vw, calc((100svh - 150px) * 1.1)); margin: 0; transform: translateY(-50%); }
 .motion .build-floor { display: none; } /* the set has real shadows on the paper */
 /* the set dims towards the copy's side (and, on phones, under the copy) */
-.motion .build-3d { -webkit-mask: linear-gradient(90deg, #000 48%, rgba(0,0,0,.42) 78%); mask: linear-gradient(90deg, #000 48%, rgba(0,0,0,.42) 78%); }
+.motion .build-3d { -webkit-mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); }
 .motion .build-3d { display: block; }
 .motion .build-photo { opacity: 0; }
+/* until the 3D is ready (slow link), the dive ends on the fillet itself, not on the finished burger (R3-7) */
+.build-still { display: none; position: absolute; z-index: 1; left: 8.7%; top: 51.6%; width: 78.3%; max-width: none; height: auto; pointer-events: none; }
+.motion .build-still { display: block; }
 .motion .steps { position: absolute; right: var(--gut); top: 52%; height: 0; width: min(40vw, 560px); }
 .motion .step { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-50%); grid-template-columns: 1fr; visibility: hidden; }
 .motion .step .n { font-size: clamp(64px, 8vw, 128px); color: transparent; -webkit-text-stroke: 2px #fff; paint-order: normal; opacity: .9; line-height: .9; margin-bottom: 10px; }
@@ -246,8 +247,9 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .motion .shot.shot-sm { width: min(28vw, 50svh); }
   .motion .shot.tall img { aspect-ratio: 3 / 4; }
   .motion .shot:not(.tall) { align-self: flex-end; margin-bottom: 6vh; }
-  .motion .story-end { flex: 0 0 78vw; align-self: stretch; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; overflow: hidden; }
-  .motion .story-end .marquee { padding: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+  /* the end frame is the whole screen (R3-22): the last photo has left it entirely, the marquee runs edge to edge */
+  .motion .story-end { flex: 0 0 97vw; align-self: stretch; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; overflow: hidden; }
+  .motion .story-end .marquee { padding: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
   .motion .story-pin { padding-top: 64px; box-sizing: border-box; }
   .motion .story-pin { position: relative; }
   .shot { flex-basis: 40vw; }
@@ -309,6 +311,7 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
 
 /* ------------------------------------------------------------- dock (phones) */
 .dock { display: none; }
+.items small.line { display: block; }
 
 @media (min-width: 900px) and (max-height: 700px) { .hero-tags { display: none; } }
 @media (min-width: 900px) and (max-height: 780px) {
@@ -328,7 +331,6 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .hero-copy .eyebrow { margin-bottom: 10px; }
   .hero-tags { display: none; }
   .scroll-cue { display: none; }
-  .motion .making-head { top: 74px; left: 16px; right: auto; width: auto; }
   .motion .build-3d { -webkit-mask: linear-gradient(#000 58%, rgba(0,0,0,.14) 75%); mask: linear-gradient(#000 58%, rgba(0,0,0,.14) 75%); }
   /* centred by its margin, not a transform, so the reveal's step back (scale, origin top centre) stays centred */
   .motion .build { left: 50%; top: 11svh; width: min(124vw, 58svh); margin-left: calc(min(124vw, 58svh) / -2); transform: none; }
@@ -347,8 +349,8 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .motion .reveal .small { margin-bottom: 12px; }
   .motion .rail { left: 10px; right: 10px; bottom: 80px; justify-content: space-between; }
   .motion .rail button { min-width: 38px; }
-  .star { grid-template-columns: 1fr; gap: 8px; padding: 28px 0; }
-  .star-main, .star-price { grid-column: auto; }
+  .star, .star:not(:has(.star-photo)) { grid-template-columns: 1fr; gap: 8px; padding: 28px 0; }
+  .star-main, .star-price, .star:not(:has(.star-photo)) .star-main { grid-column: auto; }
   .star-photo { width: min(100%, 320px); }
   .board-photo { width: 38vw; }
   .star-price { text-align: left; }
@@ -362,6 +364,9 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .dock { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(14,12,11,.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: translateY(140%); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
   .dock.is-on { transform: none; }
   .dock .status { margin-right: auto; font-size: 12px; }
+  .dock a { white-space: nowrap; letter-spacing: .04em; }
+  /* the step copy over the lit paper's prints: a soft dark halo keeps the red titles legible (R3-21) */
+  .motion .step, .motion .reveal { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 2px 18px rgba(0,0,0,.8); }
   .hours [data-today] dt, .hours [data-today] dd { color: #ff2a4b; }
   .hours [data-today] dt::after { content: none; }
   .hours [data-today] dd::after { content: "Aujourd'hui"; display: block; margin-top: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
