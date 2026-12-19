@@ -12,8 +12,9 @@ let p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).n
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 const reqs = []; p.on('request', r => reqs.push(r.url()));
 await p.goto(base, { waitUntil: 'networkidle' });
-// the first view stays light: three.js and the build's plates come after the first paint (R2-23)
-ok(!reqs.some(u => /three\.module|layers\.bin|burger3d/.test(u)), 'first view does not load the 3D build');
+// the first view stays light: three.js and the build's plates come after the hero photo (R2-23; R4-10 starts them on load + idle)
+ok(await p.evaluate(() => { const e = performance.getEntriesByType('resource'), h = e.find(x => /hero-fried/.test(x.name)), b3 = e.find(x => /burger3d/.test(x.name));
+  return !!h && (!b3 || b3.startTime >= h.responseEnd); }), 'first view: the 3D build starts loading only once the hero photo is in');
 await p.waitForTimeout(1200);
 ok(await p.evaluate(() => { const a = document.body.firstElementChild; return a.matches('a.skip') && !!document.querySelector(a.getAttribute('href')); }), 'skip link first, with a target');
 ok(await p.evaluate(() => document.querySelector('main :is(h2, h3)').tagName === 'H2'), 'an H2 comes before the step H3s');
@@ -42,6 +43,22 @@ for (const [link, sel] of [['.bar-links a[href="#menu"]', '#menu'], ['.bar-links
   await p.click(link); await p.waitForTimeout(2200);
   const t = await near(p, sel); ok(Math.abs(t) < 4, `nav ${sel} lands at top (${t}px)`);
 }
+// keyboard (R4-21): from the hero, Tab reaches the step rail (it shows while it has focus) before it leaves the build; a link
+// focused in the tucked-away bar brings the bar back
+await go(p, 0); await p.waitForTimeout(400);
+await p.focus('.hero .ctas a:last-child');
+let railHit = false;
+for (let i = 0; i < 5 && !railHit; i++) {
+  await p.keyboard.press('Tab');
+  railHit = await p.evaluate(() => !!document.activeElement.closest('.rail'));
+  if (await p.evaluate(() => !!document.activeElement.closest('#stars, #menu'))) break;
+}
+ok(railHit && await until(p, () => +getComputedStyle(document.querySelector('.rail')).opacity > .9, null, 2000), 'keyboard: Tab from the hero reaches the step rail, and it shows');
+await go(p, await buildY(p, 8.6));
+await p.evaluate(() => document.querySelector('.bar').classList.add('is-away'));
+await p.focus('.bar-links a'); await p.waitForTimeout(700);
+ok(await p.evaluate(() => document.querySelector('.bar').getBoundingClientRect().top > -2), 'keyboard: a focused link in the tucked-away bar brings the bar back');
+await p.evaluate(() => document.activeElement.blur());
 // step rail
 await p.evaluate(() => window.lenis.scrollTo(innerHeight * 2, { immediate: true, force: true })); await p.waitForTimeout(600);
 await p.click('.rail button[data-go="5"]');
@@ -97,14 +114,27 @@ for (const v of [1, 1.15, 1.3]) {
 ok(strip.every(x => x <= 0.5), 'phone: hero photo covers both edges through the dive ' + strip.map(Math.round));
 await go(m, await buildY(m, 8.4));
 ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingClientRect().top >= document.querySelector('.build-photo').getBoundingClientRect().bottom - 2), 'phone: the reveal title is clear of the burger');
+// phone: the cheddar's stream comes in from the top edge, it never starts in mid-air (R4-8): the canvas's top screen rows
+await until(m, () => document.documentElement.dataset.ready === '1', null, 30000);
+await go(m, await buildY(m, 6.45));
+ok(await m.evaluate(() => {
+  window.__burger.frame();
+  const c = document.querySelector('.build-3d'), r = c.getBoundingClientRect(), k = c.width / r.width, x = document.createElement('canvas');
+  x.width = c.width; x.height = 8; const g = x.getContext('2d');
+  g.drawImage(c, 0, Math.round(-r.top * k), c.width, 8, 0, 0, c.width, 8);
+  const d = g.getImageData(0, 0, c.width, 8).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] > 100 && d[i + 2] < 90) n++;
+  return n >= 6; }), 'phone: the cheddar stream starts at the top edge (u 6.45)');
 // slow link (R3-7): at 1.5 Mbit/s, the stage never shows the finished burger before step 07, and is never empty: until the
 // 3D is ready (window.__burger, set once its photos are in) the fillet still stands in for it
 {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), sp = await ctx.newPage(), cdp = await ctx.newCDPSession(sp);
+  // (R4-10: 150 ms after the 3D is ready, the still is mid-fade, not gone)
+  await ctx.addInitScript(() => addEventListener('burger-ready', () => setTimeout(() => { const s = document.querySelector('.build-still'); window.__fade = s ? +getComputedStyle(s).opacity : -1; }, 150)));
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.5e6 / 8, uploadThroughput: .75e6 / 8 });
   const t0 = Date.now(); await sp.goto(base, { waitUntil: 'domcontentloaded' });
-  const finished = [], empty = []; let n = 0, ready3d = 0;
+  const finished = [], empty = [], full = []; let n = 0, ready3d = 0;
   for (const T of [1, 3, 10, 16]) {
     await sp.waitForTimeout(Math.max(0, T * 1000 - (Date.now() - t0)));
     for (const u of [1, 2.5, 5]) {
@@ -113,16 +143,21 @@ ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingCli
         window.lenis.scrollTo(window.__buildY(u), { immediate: true, force: true }); ScrollTrigger.update();
         const ph = document.querySelector('.build-photo'), still = document.querySelector('.build-still'), c = document.querySelector('.build-3d');
         const vis = e => e && +getComputedStyle(e).opacity > .9 && getComputedStyle(e).visibility !== 'hidden';
-        return { photo: +getComputedStyle(ph).opacity > .05 && ph.complete && ph.naturalWidth > 0,
+        const sr = still.getBoundingClientRect(), sv = vis(still) && still.complete && still.naturalWidth > 0;
+        return { full: sv ? sr.width >= innerWidth && sr.height >= innerHeight : null, photo: +getComputedStyle(ph).opacity > .05 && ph.complete && ph.naturalWidth > 0,
           content: (!!window.__burger && document.documentElement.dataset.ready === '1' && vis(c)) || (vis(still) && still.complete && still.naturalWidth > 0) };
       }, u);
       if (!st) continue; n++; ready3d += await sp.evaluate(() => +!!window.__burger);
       if (st.photo) finished.push(`${T}s/u${u}`);
+      if (st.full !== null) full.push(st.full);
       if (!st.content && T >= 3) empty.push(`${T}s/u${u}`);
     }
   }
   ok(n >= 9 && !finished.length, `slow link: no finished-burger photo before step 07 (${n} samples, 3D ready in ${ready3d}) ` + finished.join(' '));
   ok(!empty.length, 'slow link: the stage is never empty (still, then 3D) ' + empty.join(' '));
+  ok(full.length > 0 && full.every(Boolean), `slow link: the still is the whole frame (set and all), not a lone fillet (${full.length} samples)`);
+  const fade = await until(sp, () => window.__fade !== undefined, null, 40000) ? await sp.evaluate(() => window.__fade) : null;
+  ok(fade !== null && fade > .05 && fade < .95, `slow link: the 3D comes in under a fading still, no pop (opacity ${fade} 150 ms after ready)`);
   await ctx.close();
 }
 // reduced motion: static page, everything readable

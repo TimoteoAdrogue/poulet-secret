@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/MonaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/hero-fried.webp" as="image">
-<link rel="stylesheet" href="assets/styles.css?v=7">
+<link rel="stylesheet" href="assets/styles.css?v=8">
 <script>document.documentElement.classList.add('js'); window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message)));</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Restaurant","name":"Poulet Secret","url":"https://pouletsecret.ch/","hasMenu":"https://linktr.ee/poulet.secret","servesCuisine":"Fried chicken","priceRange":"CHF","image":"https://timoteoadrogue.github.io/poulet-secret/assets/img/og.jpg",
@@ -126,9 +126,9 @@
 <section class="making" id="secret" aria-labelledby="secret-title">
   <h2 class="sr-only" id="secret-title">Cheesy Bacon</h2>
   <div class="making-stage">
+    <picture><source media="(max-width: 899px)" srcset="assets/img/build-still-m.jpg"><img class="build-still" src="assets/img/build-still.jpg" alt="" width="1520" height="980" fetchpriority="low"></picture>
     <div class="build" aria-hidden="true">
       <div class="build-floor"></div>
-      <img class="build-still" src="assets/burger/eye-chicken.webp" alt="" width="1199" height="305" fetchpriority="low">
       <img class="build-photo" src="assets/img/p08-cut.webp" alt="Le Cheesy Bacon de Poulet Secret" width="900" height="900" loading="lazy">
     </div>
 
@@ -142,13 +142,13 @@
       <li class="step" data-step="7"><span class="n" data-ui>07</span><h3>Éclats de bacon</h3></li>
     </ol>
 
+    <div class="rail" role="group" aria-label="Étapes"><button type="button" data-go="1" aria-label="Étape 1 : Poulet frit">01</button><button type="button" data-go="2" aria-label="Étape 2 : Pain brioché">02</button><button type="button" data-go="3" aria-label="Étape 3 : Sauce Poulet Secret">03</button><button type="button" data-go="4" aria-label="Étape 4 : Bacon croustillant">04</button><button type="button" data-go="5" aria-label="Étape 5 : Cornichons">05</button><button type="button" data-go="6" aria-label="Étape 6 : Melty Cheddar">06</button><button type="button" data-go="7" aria-label="Étape 7 : Éclats de bacon">07</button></div>
+
     <div class="reveal">
       <p class="reveal-title" aria-hidden="true">Cheesy Bacon</p>
       <p class="desc">Pain brioché, poulet frit, sauce Poulet Secret, bacon croustillant, cornichons, Melty Cheddar nappé sur le dessus et éclats de bacon.</p>
       <div class="ctas"><a class="btn btn-red" href="#menu" data-tab="t-burgers">Le menu</a><a class="btn btn-ink" data-order hidden target="_blank" rel="noopener">Commander</a></div>
     </div>
-
-    <div class="rail" role="group" aria-label="Étapes"><button type="button" data-go="1" aria-label="Étape 1 : Poulet frit">01</button><button type="button" data-go="2" aria-label="Étape 2 : Pain brioché">02</button><button type="button" data-go="3" aria-label="Étape 3 : Sauce Poulet Secret">03</button><button type="button" data-go="4" aria-label="Étape 4 : Bacon croustillant">04</button><button type="button" data-go="5" aria-label="Étape 5 : Cornichons">05</button><button type="button" data-go="6" aria-label="Étape 6 : Melty Cheddar">06</button><button type="button" data-go="7" aria-label="Étape 7 : Éclats de bacon">07</button></div>
   </div>
 </section>
 
@@ -158,10 +158,15 @@
 <section class="stars" id="stars" aria-labelledby="stars-title">
   <div class="checker" aria-hidden="true"></div>
   <div class="wrap">
+    <!-- (R4-17 interim: until the client sends photos of the Spicy and the Tenders, the rows are all text, and the one
+         photo there is, Bites, heads the section: CONFIRM 7) -->
     <div class="stars-head" data-rise>
-      <p class="eyebrow">Nos favoris</p>
-      <h2 id="stars-title" class="big">Poulet Secret Stars</h2>
-      <p>Les trois incontournables — servis en menu complet.</p>
+      <div class="stars-intro">
+        <p class="eyebrow">Nos favoris</p>
+        <h2 id="stars-title" class="big">Poulet Secret Stars</h2>
+        <p>Les trois incontournables — servis en menu complet.</p>
+      </div>
+      <img class="stars-photo" src="assets/img/m-bites.webp" alt="Bites" width="457" height="186" loading="lazy">
     </div>
     <ul class="star-list">
       <li class="star" data-rise>
@@ -169,7 +174,6 @@
         <div class="star-price"><p class="p">15.50<small> CHF</small></p><p class="alt">ou 21 CHF en menu</p><p class="inc">Menu +5.50 CHF : boisson (thé maison), frites, sauce.</p></div>
       </li>
       <li class="star" data-rise>
-        <img class="star-photo" src="assets/img/m-bites.webp" alt="Bites" width="457" height="186" loading="lazy">
         <div class="star-main"><p class="badge">★ Legends</p><h3>Bites</h3><p class="aside">(sounds better in English 😏)</p><p class="desc">250 g de poulet frit maison, coupé en bouchées, sauce au choix.</p></div>
         <div class="star-price"><p class="p">16.50<small> CHF</small></p><p class="alt">ou 22 CHF en menu</p><p class="inc">Menu +5.50 CHF : boisson (thé maison), frites, sauce.</p></div>
       </li>
@@ -188,7 +192,7 @@
       <div class="board-head" data-rise>
         <h2 id="menu-title" class="big">Le menu</h2>
         <div class="board-photo" aria-hidden="true"><img src="assets/img/m-wings.webp" alt="" width="457" height="192" loading="lazy"></div>
-        <label class="switch" title="Prix en menu"><input type="checkbox" data-menu-toggle><span class="knob" aria-hidden="true"></span><span>Menu</span></label>
+        <label class="switch"><span class="s-off" data-ui>Seul</span><input type="checkbox" data-menu-toggle aria-label="Prix en menu"><span class="knob" aria-hidden="true"></span><span class="s-on" data-ui>En menu</span></label>
       </div>
       <div class="tabs" role="tablist" aria-label="Catégories">
         <span class="tab-pill" aria-hidden="true"></span>
@@ -330,7 +334,7 @@
       </dl>
       <div class="ctas"><a class="btn btn-red" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Itinéraire</a><a class="btn btn-line" data-order hidden target="_blank" rel="noopener">Commander</a></div>
       <figure class="visit-shot"><img src="assets/img/p00.webp" alt="La devanture de Poulet Secret, Grand-Rue 8, le soir" width="1600" height="1430" loading="lazy"></figure>
-      <div class="map" data-map="https://www.google.com/maps?q=Grand-Rue+8,+2000+Neuch%C3%A2tel,+Suisse&amp;output=embed"><a class="map-open" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Grand-Rue 8, Neuchâtel</a></div>
+      <div class="map" data-map="https://www.google.com/maps?q=Grand-Rue+8,+2000+Neuch%C3%A2tel,+Suisse&amp;output=embed"><a class="map-open" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener"><span>Grand-Rue 8, Neuchâtel</span><span class="map-go">Itinéraire</span></a></div>
     </div>
   </div>
 </section>
@@ -383,6 +387,6 @@
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="assets/main.js?v=8" defer></script>
+<script src="assets/main.js?v=9" defer></script>
 </body>
 </html>

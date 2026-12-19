@@ -2,7 +2,7 @@
 # Each ingredient is a closed volume seen from the photographer's camera (cam.py). Its texture is a plate in photo space:
 # the pixels the photo shows of it, and, where the cheddar hides it, the same ingredient from the client's reel frame
 # (tools/layers/src/reel-prepour.webp), re-projected onto the volume from eye level and blended into those pixels. Seen from the photo's camera with every layer in place, the render is the photo itself.
-# Out: docs/assets/burger/{layer}.webp plates, cheese-flow.png, layers.bin (depths per grid vertex), layers.json.
+# Out: docs/assets/burger/{layer}.webp plates, cheese-bits.png (masks), layers.bin (depths per grid vertex), layers.json.
 import json, os, sys, heapq, numpy as np, cv2
 from PIL import Image, ImageDraw
 from scipy import ndimage
@@ -250,6 +250,10 @@ layer('bacon', np.where(m2[..., None], col2, col), m | m2)
 col, m = from_reel('bunT', 'bunT', front_box('bunT', keep=hull['bunT']['sil'] & (inside_cut > .5)))
 layer('bunT', col, m, clip=inside_cut)
 
+# the pickles sit low between the heel's rim and the fillet: where the heel, the bacon or the fillet shows in the photo,
+# the pickles' plate is empty (on the GPU's coarse depth grid their filled volume won there: a stair-stepped second pickle
+# on the heel and a black hairline across the bacon, R4-6; from the crane, which is lower, those layers hide them more)
+pa = plates['pickle'][1].copy(); pa[vis['bun'] | vis['bacon'] | vis['chicken']] = 0; plates['pickle'] = (plates['pickle'][0], pa)
 # where another layer shows in the photo, a layer that would sit in front of it there steps back behind it
 UNDER = ('bun', 'pickle', 'chicken', 'bacon', 'bunT')
 for k in UNDER: hull[k]['tn'] = hull[k]['tn'].copy()
@@ -265,6 +269,8 @@ for _ in range(2):
 # cheddar: the photo's, with the cheese under the bacon bits filled in; its alpha also covers the bits
 under = cv2.dilate(vis['bits'].astype(np.uint8), np.ones((5, 5), np.uint8))
 cheese_rgb = cv2.inpaint(rgb, under, 9, cv2.INPAINT_TELEA)
+# (softened under the bits, which hide it at the end: the fill's streaks read as smears on the dome until they land, R4-6)
+cheese_rgb = np.where(vis['bits'][..., None], cv2.GaussianBlur(cheese_rgb, (0, 0), 3), cheese_rgb)
 ch = vis['cheese'] | vis['bits']
 plates['cheese'] = (np.where(ch[..., None], cheese_rgb, 0).astype(np.uint8), np.where(ch, alpha, 0))
 plates['bits'] = (np.where(vis['bits'][..., None], rgb, 0).astype(np.uint8), np.where(vis['bits'], alpha, 0))
@@ -283,23 +289,6 @@ t_c = np.where(hit, t_c, np.minimum(t_ground, t_c[iy, ix]))
 t_c = np.minimum(t_c, t_ground)
 t_cheese = np.minimum(cv2.GaussianBlur(t_c.astype(np.float32), (0, 0), 6), t_c) - .012
 
-# the pour: the cheddar lands on top of the dome and runs out and down, faster downhill (arrival time per pixel)
-s = 3; m = cv2.resize(ch.astype(np.uint8), (N // s, N // s), interpolation=cv2.INTER_NEAREST) > 0
-m = cv2.dilate(m.astype(np.uint8), np.ones((3, 3))) > 0
-src = (225 // s, 450 // s); h_, w_ = m.shape
-dist = np.full(m.shape, np.inf); dist[src] = 0; pq = [(0., src)]
-while pq:
-    d0, (y, x) = heapq.heappop(pq)
-    if d0 > dist[y, x]: continue
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            ny, nx = y + dy, x + dx
-            if (dy or dx) and 0 <= ny < h_ and 0 <= nx < w_ and m[ny, nx]:
-                nd = d0 + np.hypot(dy, dx) * (2.2 if dy < 0 else .55 if dy > 0 else 1.0)
-                if nd < dist[ny, nx]: dist[ny, nx] = nd; heapq.heappush(pq, (nd, (ny, nx)))
-flow = np.where(np.isfinite(dist), dist / dist[np.isfinite(dist)].max(), 1)
-flow = np.where(m, cv2.GaussianBlur(flow.astype(np.float32), (0, 0), 6), 1)
-
 # ---------------------------------------------------------------- export: cropped plates, vertex grids, metadata
 meta = dict(n=N, fov=FOV, elev=ELEV, dist=DIST, target=TARGET.tolist(), C=C.tolist(), R=R.tolist(), U=U.tolist(), F=F.tolist(), fpx=FPX, layers={})
 blob = []
@@ -316,32 +305,70 @@ def grid(k, mask, tn, tf, step=6):
     blob.append(front.ravel()); back is not None and blob.append(back.ravel())
     return dict(grid=[int(gx[0]), int(gy[0]), step, len(gx), len(gy)], off=int(off), back=back is not None)
 
+# along each layer's outline in the photo, its hidden side wears the photo's own pixels (8 px: more than a depth-grid cell):
+# where the coarse grid lets the wrong layer win a sliver, the sliver is the photo, not a hairline of fill (R4-6)
+# and each layer reaches 5 px under the layers in front of it, with the photo's pixels: two outlines that meet in the photo
+# never leave a crack between them on the GPU (the black hairline under the bacon's edge, R4-6); covered, the photo is unchanged
+for i, k in enumerate(UNDER):
+    if k not in vis: continue
+    col, a = plates[k]
+    near_ = (cv2.dilate(vis[k].astype(np.uint8), np.ones((17, 17), np.uint8)) > 0) & ~vis[k] & (alpha > .5) & (a > .02)
+    ahead = vis['cheese'] | vis['bits']
+    for j in UNDER[i + 1:]: ahead = ahead | vis.get(j, False)
+    ext = (cv2.dilate(vis[k].astype(np.uint8), np.ones((11, 11), np.uint8)) > 0) & ~vis[k] & ahead & (alpha > .5)
+    plates[k] = (np.where((near_ | ext)[..., None], rgb, col).astype(np.uint8), np.where(ext, np.maximum(a, alpha), a))
 for k in ('bun', 'pickle', 'chicken', 'bacon', 'bunT', 'cheese', 'bits'):
     col, a = plates[k]
     m = (a > .02) | amodal.get(k, False)  # the mesh covers the whole volume; the photo's alpha is 0 past its outline
     ys, xs = np.where(m); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    # (under its transparent texels a plate takes the colour of its nearest opaque one: filtered, a black texel there drew a
+    # black hairline along every edge, R4-6; the opaque texels, so the final view, are unchanged)
+    _, (iy_, ix_) = ndimage.distance_transform_edt(a < .5, return_indices=True)
+    col = np.where((a < .5)[..., None], col[iy_, ix_], col)
     rgba = np.dstack([col, (np.clip(a, 0, 1) * 255).astype(np.uint8)])[y0:y1, x0:x1]
-    Image.fromarray(rgba).save(f'{OUT}/{k}.webp', quality=88, method=6)
+    Image.fromarray(rgba).save(f'{OUT}/{k}.webp', quality=88, method=6, exact=True)  # (exact: the encoder keeps the colour under transparent texels)
     if k == 'cheese': g = grid(k, m, ndimage.minimum_filter(t_cheese, 13), None)
     elif k == 'bits': g = grid(k, m, ndimage.minimum_filter(t_cheese, 9) - .006, None, 4)
     else: g = grid(k, m, hull[k]['tn'], hull[k]['tf'])
     meta['layers'][k] = dict(box=[int(x0), int(y0), int(x1 - x0), int(y1 - y0)], **g)
 
 fy0, fx0 = meta['layers']['cheese']['box'][1], meta['layers']['cheese']['box'][0]
-fl = cv2.resize(flow.astype(np.float32), (N, N), interpolation=cv2.INTER_LINEAR)
 bw, bh = meta['layers']['cheese']['box'][2:]
-fl = cv2.GaussianBlur(fl, (0, 0), 3)   # a soft reveal front (R3-17)
-Image.fromarray((fl[fy0:fy0 + bh, fx0:fx0 + bw] * 255).astype(np.uint8)).resize((bw // 2, bh // 2), Image.BILINEAR).save(f'{OUT}/cheese-flow.png')
-# where the cheddar plate only covers bacon bits (R3-17): there its colour is inpainted, and on the dome's outline it read
-# as a dark ragged rim until the bits landed. burger3d.js hides these pixels until then (the last frame is unchanged)
+# cheese-bits.png, three masks on the cheddar plate (burger3d.js):
+# R: what is hidden until the bacon bits land (R3-17, R4-6): on the dome, all the plate holds past the cheddar's smoothed
+#    outline (bits, their shadows and a brown lace read as a dark ragged rim), and the pixels that only covered bits
+# G: the cheddar itself, nothing else (no crumbs, bun or bacon the photo's cut gave the plate): the drips drawn at eye level
+# B: when each pixel arrives at eye level: down each column, from the plate's top to its end (every drip grows at once)
 cf = cv2.morphologyEx(vis['cheese'].astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
 cf = ndimage.binary_fill_holes(cf)                       # the cheddar's own outline, bits on it included
-bo = cv2.dilate((vis['bits'] & ~cf).astype(np.uint8) * 255, np.ones((5, 5), np.uint8))
-Image.fromarray(bo[fy0:fy0 + bh, fx0:fx0 + bw]).resize((bw // 2, bh // 2), Image.BILINEAR).save(f'{OUT}/cheese-bits.png')
+hc = cv2.cvtColor(cheese_rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+yel = ch & (((hc[..., 0] >= 9) & (hc[..., 0] <= 28) & (hc[..., 2] > 140)) | ((hc[..., 0] >= 5) & (hc[..., 2] > 200))) & (hc[..., 1] > 100)  # the lace is darker (V < 120)
+glint_ = ch & (hc[..., 2] > 190) & (hc[..., 1] < 120)
+ched = cv2.morphologyEx((yel | glint_).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+ched = cv2.morphologyEx(ched, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+nl, lb, st_, _ = cv2.connectedComponentsWithStats(ched); ched = np.isin(lb, 1 + np.nonzero(st_[1:, 4] > 400)[0])
+hole = ndimage.binary_fill_holes(ched) & ~ched; nl, lb, st_, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8))
+ched = (ched | np.isin(lb, 1 + np.nonzero(st_[1:, 4] < 150)[0])) & ch   # glints and specks filled; the bacon seen between drips is not cheddar
+nl, lb, st_, _ = cv2.connectedComponentsWithStats(ched.astype(np.uint8)); ched = lb == 1 + np.argmax(st_[1:, 4])  # one body (no island on the pickle)
+ched = cv2.GaussianBlur(cv2.GaussianBlur(ched.astype(np.float32), (0, 0), 1.5).__gt__(.5).astype(np.float32), (0, 0), .8)
+# (the dome's own outline until then: the cheddar's, its notches bridged and smoothed; the drips keep the photo's outline)
+env = ndimage.binary_fill_holes(cv2.morphologyEx((ched > .5).astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))))
+env = cv2.morphologyEx(env.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+env = cv2.GaussianBlur(cv2.GaussianBlur(env.astype(np.float32), (0, 0), 3).__gt__(.5).astype(np.float32), (0, 0), 1.2)
+dome_ = np.clip((575 - np.arange(N, dtype=np.float32)[:, None]) / 30, 0, 1)
+bo = np.maximum(ch * (1 - env) * dome_, cv2.dilate((vis['bits'] & ~cf).astype(np.uint8), np.ones((5, 5), np.uint8))) * 255
+cm = ched > .02; ys_ = np.arange(N)[:, None]
+top_ = cv2.GaussianBlur(np.where(cm.any(0), cm.argmax(0), N).astype(np.float32).reshape(1, -1), (0, 0), 12)[0][None, :]; bot_ = cv2.GaussianBlur(np.where(cm.any(0), N - 1 - cm[::-1].argmax(0), 0).astype(np.float32).reshape(1, -1), (0, 0), 25)[0][None, :]
+rng_ = np.random.default_rng(7); wob = cv2.GaussianBlur(rng_.normal(0, 1, (N, N)).astype(np.float32), (0, 0), 18); wob /= wob.std()
+arr = np.clip((ys_ - top_) / np.maximum(bot_ - top_, 1) + .03 * wob, 0, 1)
+bm = np.dstack([bo, np.clip(ched * 255, 0, 255), arr * 255]).astype(np.uint8)
+Image.fromarray(bm[fy0:fy0 + bh, fx0:fx0 + bw]).resize((bw // 2, bh // 2), Image.BILINEAR).save(f'{OUT}/cheese-bits.png')
 
 # the bacon bits, one piece each, so they can fall one by one
 nb, labels, stats, cents = cv2.connectedComponentsWithStats(vis['bits'].astype(np.uint8), 8)
-meta['bits'] = [dict(box=[int(v) for v in stats[i][:4]], c=[round(float(v), 1) for v in cents[i]]) for i in range(1, nb)]
+# (l: the piece's mean lightness, Lab 0-255: a pale chip of cheddar or crust does not fall, R4-12)
+lab_ = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)[..., 0]
+meta['bits'] = [dict(box=[int(v) for v in stats[i][:4]], c=[round(float(v), 1) for v in cents[i]], l=int(lab_[labels == i].mean())) for i in range(1, nb)]
 # where the pour lands: the top of the cheddar dome
 meta['pour'] = world(np.array(float(t_cheese[232, 450])), np.array(450.5), np.array(232.5)).round(4).tolist()
 np.concatenate(blob).astype(np.float32).tofile(f'{OUT}/layers.bin')

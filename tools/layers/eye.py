@@ -2,7 +2,7 @@
 # While the burger is built the camera stays level with it, so every layer shows a photo taken from that level:
 #   fillet, top bun, pickles, heel: one Unsplash shot (8JklXjB2X3w), so they share one light;
 #   bacon: the client's own strips, cut from p08 (a folded strip and a curl), laid over each end of the fillet;
-#   sauce: the client's own yellow runs, from their reel's landing shot (V2 film/land/m/030).
+#   (the sauce and the eye-level bacon are toppings.py, the glove glove.py + glove_lift.py, the cheddar cap cap.py).
 # burger3d.js projects each plate along z onto its layer's volume (shapes.py) and blends to the p08 plate as the camera cranes.
 # Out: docs/assets/burger/eye-<k>.webp + eye.json (each plate's rectangle in world x/y, the rest pose), tools/layers/out/eye.png.
 import json, os, sys, subprocess, numpy as np, cv2
@@ -13,7 +13,6 @@ from shapes import SHAPES, TOP
 OUT, SRC = 'docs/assets/burger', 'tools/layers/src'
 A_JPG = 'review/round-1/candidates/unsplash/full/crispy-chicken-sandwich-2-8JklXjB2X3w.jpg'
 PX = 'review/round-2/dl/12282853/12282853-hd_1920_1080_24fps.mp4'
-REEL = os.path.expanduser('~/Documents/PROJECTS/poulet-secret-v2/docs/assets/film/land/m/030.webp')
 rd = lambda f: np.asarray(Image.open(f).convert('RGB'))
 def poly(shape, pts):
     im = Image.new('L', (shape[1], shape[0])); ImageDraw.Draw(im).polygon([tuple(map(float, p)) for p in pts], fill=255); return np.asarray(im) > 0
@@ -163,24 +162,6 @@ row, row_a = np.clip(row[ry0:ry1, rx0:rx1], 0, 255).astype(np.uint8), row_a[ry0:
 RW, RX0, MID = 1.16 * (rx1 - rx0) / 1400, -.58 + 1.16 * rx0 / 1400, (rx1 - rx0) // 2  # the row's width and left edge in world x
 bacL = (row[:, :MID + 8], row_a[:, :MID + 8]); bacR = (row[:, MID - 8:], row_a[:, MID - 8:])  # 16 px overlap: no seam
 
-# ---- sauce: the client's yellow runs, from under their bun down their fillet (reel landing shot, cook gone: frame 030)
-R0 = rd(REEL); rh = cv2.cvtColor(R0, cv2.COLOR_RGB2HSV).astype(np.float32)
-region = poly(R0.shape, [(150, 640), (585, 640), (585, 790), (150, 790)])
-yel = region & (rh[..., 0] * 2 > 30) & (rh[..., 0] * 2 < 62) & (rh[..., 1] > 105) & (rh[..., 2] > 110)
-yel = cv2.morphologyEx(yel.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-n, lab, st, _ = cv2.connectedComponentsWithStats(yel); yel = np.isin(lab, 1 + np.nonzero(st[1:, 4] > 40)[0]).astype(np.float32)
-sau = cv2.resize(R0, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4)
-sau = cv2.addWeighted(sau, 1.35, cv2.GaussianBlur(sau, (0, 0), 1.4), -.35, 0)  # the reel is soft: a little crispening at 2x
-hole = (cv2.morphologyEx(yel.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8)) > 0) & (yel < .5)  # dark gaps inside a run
-yel = np.maximum(yel, hole.astype(np.float32))
-sau = cv2.inpaint(sau, cv2.resize(cv2.dilate(hole.astype(np.uint8), np.ones((3, 3), np.uint8)), None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST), 5, cv2.INPAINT_TELEA)
-sa = cv2.GaussianBlur(cv2.resize(yel, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR), (0, 0), 1.0)
-ys_, xs2 = np.nonzero(sa > .05); sx0, sx1, sy0, sy1 = xs2.min(), xs2.max() + 1, ys_.min(), ys_.max() + 1
-sauce = (sau[sy0:sy1, sx0:sx1], sa[sy0:sy1, sx0:sx1])
-# the arrival time of the sauce: how far down its run each pixel is, from the run's top (the reveal grows each run downward)
-st_ = sauce[1] > .05; top = np.array([np.nonzero(st_[:, x])[0][0] if st_[:, x].any() else 0 for x in range(st_.shape[1])])
-top = cv2.erode(top.astype(np.float32).reshape(1, -1), np.ones((1, 9))).ravel()
-arr = np.clip((np.arange(st_.shape[0])[:, None] - top[None, :]) / 150, 0, 1)
 
 def crop(rgb, a, thr=.02):
     ys, xs_ = np.nonzero(a > thr); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs_.min(), xs_.max() + 1
@@ -216,14 +197,46 @@ def recut(rgb, a, side, drop, lip, dark):
     return (rgb * (1 - dark * rim[..., None])).clip(0, 255).astype(np.uint8), a * keep
 sm = lambda v, s_=1.2: cv2.GaussianBlur(v.reshape(1, -1).astype(np.float32), (0, 0), s_).ravel()
 r, a = PL['chicken']; H_, W_ = a.shape
+# (R4-2, R4-3) one piece (no crumbs below it); its top follows its own smoothed line (no step where two cuts met); its
+# underside loses the black lip: 3 px off, and the last 10 px take the crust's colour from just above
+n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8)); a = a * (lb_ == 1 + np.argmax(st_[1:, 4]))
+m_ = a > .5; yy1 = np.arange(H_)[:, None]
+top0 = np.where(m_.any(0), m_.argmax(0), H_).astype(np.float32)
+top1 = np.maximum(top0, cv2.GaussianBlur(top0.reshape(1, -1), (0, 0), 22).ravel())
+a = a * np.clip((yy1 - top1[None, :]) / 2 + .5, 0, 1)
+bot0 = np.where(m_.any(0), H_ - 1 - m_[::-1].argmax(0), -1)[None, :]
+a = a * np.clip((bot0 - 3 - yy1) / 1.5 + .5, 0, 1)
+w_ = np.clip((yy1 - (bot0 - 13)) / 10, 0, 1)[..., None]
+r = (r * (1 - w_) + r[np.clip(yy1 - 9, 0, H_ - 1), np.arange(W_)[None, :]] * w_).astype(np.uint8)
 r, a = recut(r, a, 'top', sm(4 + np.abs(fbm(W_, [(90, 7), (28, 4), (7, 1.6)]))), 9, .28)
-r, a = recut(r, a, 'bottom', sm(3 + np.abs(fbm(W_, [(80, 5), (24, 3), (6, 1.2)]))), 7, .2)
-yy_, xx_ = np.mgrid[0:H_, 0:W_]; cx_, cy_, rx_, ry_ = .842 * W_, .49 * H_, .146 * W_, .49 * H_   # the knife-blade end, rounded
-a = a * np.where(xx_ > cx_, np.clip((1 - ((xx_ - cx_) / rx_) ** 2 - ((yy_ - cy_) / ry_) ** 2) * 25, 0, 1), 1)
+r, a = recut(r, a, 'bottom', sm(3 + np.abs(fbm(W_, [(80, 5), (24, 3), (6, 1.2)]))), 5, .08)
+# the right fifth was out of focus: the fillet ends, rounded, at its last sharp crust (R4-3)
+# (the end's ellipse spans the fillet's own thickness there, so it closes round instead of in a near-straight cut)
+yy_, xx_ = np.mgrid[0:H_, 0:W_]; cx_ = .735 * W_; col_ = np.nonzero(a[:, int(cx_) - 8:int(cx_)].max(1) > .5)[0]
+cy_, ry_, rx_ = (col_[0] + col_[-1]) / 2, (col_[-1] - col_[0]) / 2 + 2, .09 * W_
+# its rim wavers like crust (its own generator: the heel cuts below keep their noise)
+g_ = np.random.default_rng(11); nz_ = sum(amp * np.interp(np.arange(H_) / st_, np.arange(H_ // st_ + 3), g_.normal(0, 1, H_ // st_ + 3)) for st_, amp in ((26, 7), (9, 3), (4, 1.2)))
+a = a * np.where(xx_ > cx_, np.clip((1 - ((xx_ - cx_) / (rx_ + nz_[:, None])) ** 2 - ((yy_ - cy_) / ry_) ** 2) * 25, 0, 1), 1)
 PL['chicken'] = (r, a)
-for k, side in (('bun', 'top'), ('bunT', 'bottom')):
+# the heel's top keeps its own toast (no added dark lip, its red fringe turned to the crust's colour); the crown's underside
+# a 3 px soft shade; both heel ends recut round (R4-3)
+for k, side, lip, dark in (('bun', 'top', 6, 0.), ('bunT', 'bottom', 3, .12)):
     r, a = PL[k]; W_ = a.shape[1]; xn = (np.arange(W_) - W_ / 2) / (W_ / 2)
-    PL[k] = recut(r, a, side, sm(11 * xn ** 2 + np.abs(fbm(W_, [(60, 2.2), (15, 1.0)]))), 6, .22)
+    PL[k] = recut(r, a, side, sm(11 * xn ** 2 + np.abs(fbm(W_, [(60, 2.2), (15, 1.0)]))), lip, dark)
+# the crown's top outline is cut to its own smooth line: a small grey nub stood up from it at the centre (R4-3)
+r, a = PL['bunT']; m_ = a > .5; top0 = np.where(m_.any(0), m_.argmax(0), a.shape[0]).astype(np.float32)
+ts = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(top0, 40, mode='edge'), 81), 1)
+PL['bunT'] = (r, a * np.clip((np.arange(a.shape[0])[:, None] - np.maximum(top0, ts - 1.5)[None, :]) / 1.5 + .5, 0, 1))
+r, a = PL['bun']; H_, W_ = a.shape; m_ = a > .5; yy1 = np.arange(H_)[:, None]
+top0 = np.where(m_.any(0), m_.argmax(0), H_)[None, :]
+hv = cv2.cvtColor(r, cv2.COLOR_RGB2HSV); band = (yy1 - top0 < 12)[..., None] & ((hv[..., 0] < 11) | (hv[..., 0] > 170))[..., None]
+hv2 = hv.copy(); hv2[..., 0] = 14; hv2[..., 1] = (hv[..., 1] * .85).astype(np.uint8)
+r = np.where(band, cv2.cvtColor(hv2, cv2.COLOR_HSV2RGB), r)
+yy_, xx_ = np.mgrid[0:H_, 0:W_]
+for cx_, sgn in ((.035 * W_, -1), (.965 * W_, 1)):
+    ex = np.clip((1 - ((xx_ - cx_) / (.035 * W_)) ** 2 - ((yy_ - .45 * H_) / (.62 * H_)) ** 2) * 25, 0, 1)
+    a = a * np.where(sgn * (xx_ - cx_) > 0, ex, 1)
+PL['bun'] = (r, a)
 
 
 # where each plate sits, in world x/y at the layer's rest pose (projected along z): left, bottom, width, and the squash of
@@ -244,40 +257,13 @@ for k, (r, a) in PL.items():
     out = (fn(P).min(1) > 0).mean()
     print(f'{k:8s} {r.shape[1]}x{r.shape[0]}  rect {meta[k]}  outside its volume: {out * 100:.1f}%')
     Image.fromarray(np.dstack([r, np.clip(a * 255, 0, 255).astype(np.uint8)])).save(f'{OUT}/eye-{k}.webp', quality=86, method=6)
-# the sauce is a card on the fillet's front: its runs start at the fillet's top edge
-fx0, fy0, fw, fh = meta['chicken']; sw_ = fw * .5
-meta['sauce'] = [round(fx0 + fw * .2, 4), round(fy0 + fh * .98 - sw_ * sauce[0].shape[0] / sauce[0].shape[1], 4), round(sw_, 4), round(sw_ * sauce[0].shape[0] / sauce[0].shape[1], 4)]
-sx_, sy_, sw2, sh2 = meta['sauce']; fr_, fa_ = PL['chicken']
-jj, ii = np.meshgrid(np.arange(sauce[1].shape[1]), np.arange(sauce[1].shape[0]))
-wx, wy = sx_ + (jj + .5) / sauce[1].shape[1] * sw2, sy_ + sh2 - (ii + .5) / sauce[1].shape[0] * sh2
-fu, fv = (wx - fx0) / fw * fa_.shape[1], (fy0 + fh - wy) / fh * fa_.shape[0]
-on_fil = cv2.remap(cv2.erode(fa_.astype(np.float32), np.ones((9, 9), np.uint8)), fu.astype(np.float32), fv.astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
-sauce = (sauce[0], sauce[1] * np.clip(on_fil * 1.5, 0, 1))
-# R3-10: the reel's runs read as cheddar (flat, saturated yellow, cut with straight edges), and their top was one straight
-# peach strip along the fillet. The strip goes (only the runs that come from under the bun keep their top); the outlines are
-# rounded (no straight cut is left) and thinned; the colour goes 35 % less saturated, toward peach; glossy, a little
-# translucent (CONFIRM: the sauce's real colour)
-sr_, sa_ = sauce[0].astype(np.float32), sauce[1].copy()
-runs = cv2.dilate((sa_[30:60] > .5).any(0).astype(np.uint8).reshape(1, -1), np.ones((1, 11), np.uint8)).ravel() > 0
-sa_[:30] *= runs[None, :]
-sa_ = (cv2.GaussianBlur(cv2.erode((sa_ > .5).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))), (0, 0), 6) > .42).astype(np.float32)
-sa_ = cv2.GaussianBlur(sa_, (0, 0), .8)
-lab = to_lab(sr_); hiL = np.percentile(lab[..., 0][sa_ > .5], 85)
-lab[..., 0] = np.minimum(lab[..., 0] * 1.04 + 6, 255); lab[..., 1] = 128 + (lab[..., 1] - 128) * .65 + 5; lab[..., 2] = 128 + (lab[..., 2] - 128) * .65
-hi = np.clip((lab[..., 0] - hiL) / max(255 - hiL, 1) * 2.5, 0, 1)[..., None]
-sr_ = cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32)
-sr_ = 255 - (255 - sr_) * (1 - .45 * hi)        # a gloss on the brightest 15 %
-sauce = (sr_.clip(0, 255).astype(np.uint8), sa_ * .85)
-Image.fromarray(np.dstack([sauce[0], np.clip(sauce[1] * 255, 0, 255).astype(np.uint8)])).save(f'{OUT}/eye-sauce.webp', quality=88, method=6)
-Image.fromarray((arr * 255).astype(np.uint8)).resize((sauce[0].shape[1] // 2, sauce[0].shape[0] // 2), Image.BILINEAR).save(f'{OUT}/eye-sauce-t.png', optimize=True)
 old = json.load(open(f'{OUT}/eye.json')) if os.path.exists(f'{OUT}/eye.json') else {}
-json.dump({**old, **meta}, open(f'{OUT}/eye.json', 'w'), separators=(',', ':'))   # (glove.py's rect is kept)
-print('sauce', sauce[0].shape[1], 'x', sauce[0].shape[0], meta['sauce'])
+json.dump({**old, **meta}, open(f'{OUT}/eye.json', 'w'), separators=(',', ':'))   # (glove, sauce, rasher, cap rects are kept)
 
 # check sheet: the closed stack at eye level on ink, every plate at its rectangle (no 3D: a flat stand-in)
 S_ = 700; img = np.full((S_, S_, 3), 22, np.float32)
-for k in ('bun', 'pickle', 'chicken', 'baconL', 'baconR', 'bunT', 'sauce'):
-    r, a = (sauce if k == 'sauce' else PL[k]); x0, y0, w, h = meta[k]
+for k in ('bun', 'pickle', 'chicken', 'baconL', 'baconR', 'bunT'):
+    r, a = PL[k]; x0, y0, w, h = meta[k]
     px0, py0 = int((x0 + .95) / 1.9 * S_), int((1.1 - (y0 + h)) / 1.9 * S_ * 1.0 + 100)
     pw, ph = max(int(w / 1.9 * S_), 1), max(int(h / 1.9 * S_), 1)
     rr = cv2.resize(r.astype(np.float32), (pw, ph), interpolation=cv2.INTER_AREA); aa = cv2.resize(a.astype(np.float32), (pw, ph))[..., None]

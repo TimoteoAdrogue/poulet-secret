@@ -44,6 +44,7 @@ b { font-weight: 700; }
 .bar.is-solid::before { opacity: 0; }
 .bar.is-solid { background: rgba(14,12,11,.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .bar.is-away { transform: translateY(-110%); }
+.bar.is-away:focus-within { transform: none; } /* (a keyboard user never tabs into a bar that is tucked away, R4-21) */
 .bar-logo img { height: 40px; width: auto; }
 .bar-links { display: flex; gap: 28px; margin-inline: auto; font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
 .bar-links a { text-decoration: none; opacity: .82; transition: opacity .2s; }
@@ -111,7 +112,8 @@ b { font-weight: 700; }
 .redact { position: relative; display: inline-block; }
 .redact::after { content: ""; position: absolute; left: -3px; right: -3px; top: .08em; bottom: 0; border-radius: 2px; background: var(--red); transform-origin: left; transform: scaleX(var(--r, 1)); }
 /* the label is printed on the bar: it is uncovered with it, never next to the words it hides (R3-18) */
-.redact::before { content: "SECRET"; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 800 .62em/1 "Mona Sans", system-ui, sans-serif; letter-spacing: .2em; color: #fff; clip-path: inset(0 calc((1 - var(--r, 1)) * 100%) 0 0); }
+/* (and only once the bar covers the whole phrase: mid-wipe a part of it read "SECRsecret", R4-14) */
+.redact::before { content: "SECRET"; position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 800 .62em/1 "Mona Sans", system-ui, sans-serif; letter-spacing: .2em; color: #fff; opacity: clamp(0, (var(--r, 1) - .95) * 20, 1); }
 .reveal-title { font: var(--display); line-height: 1.04; font-stretch: 75%; text-transform: uppercase; font-size: clamp(64px, 9vw, 150px); color: var(--red); }
 .reveal .desc { max-width: 30em; margin: 14px 0 18px; font-size: 17px; color: rgba(255,255,255,.86); }
 .reveal .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding-top: 16px; border-top: 2px solid rgba(255,255,255,.5); font-weight: 600; }
@@ -125,12 +127,14 @@ b { font-weight: 700; }
 .motion .build { position: absolute; z-index: 1; left: 4vw; top: 54%; width: min(56vw, calc((100svh - 150px) * 1.1)); margin: 0; transform: translateY(-50%); }
 .motion .build-floor { display: none; } /* the set has real shadows on the paper */
 /* the set dims towards the copy's side (and, on phones, under the copy) */
-.motion .build-3d { -webkit-mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); }
-.motion .build-3d { display: block; }
+.motion :is(.build-3d, .build-still) { -webkit-mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); mask: linear-gradient(90deg, #000 62%, rgba(0,0,0,var(--mk, .62)) 92%); }
+.motion .build-3d { display: block; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); } /* (past the stage's edges: the hand-off's blur never pulls them in, R4-2) */
 .motion .build-photo { opacity: 0; }
-/* until the 3D is ready (slow link), the dive ends on the fillet itself, not on the finished burger (R3-7) */
-.build-still { display: none; position: absolute; z-index: 1; left: 8.7%; top: 51.6%; width: 78.3%; max-width: none; height: auto; pointer-events: none; }
+/* until the 3D is ready (slow link), the dive ends on the build's own first frame, set and all (R3-7, R4-10): a still the
+   size of the canvas, dimmed like it; the 3D fades in over it, then the still goes */
+.build-still { display: none; position: absolute; z-index: 0; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); max-width: none; object-fit: cover; pointer-events: none; opacity: calc(var(--in, 1) * var(--so, 1)); }
 .motion .build-still { display: block; }
+html[data-ready] .build-still { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
 .motion .steps { position: absolute; right: var(--gut); top: 52%; height: 0; width: min(40vw, 560px); }
 .motion .step { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-50%); grid-template-columns: 1fr; visibility: hidden; }
 .motion .step .n { font-size: clamp(64px, 8vw, 128px); color: transparent; -webkit-text-stroke: 2px #fff; paint-order: normal; opacity: .9; line-height: .9; margin-bottom: 10px; }
@@ -138,6 +142,7 @@ b { font-weight: 700; }
 .motion .step p { grid-column: 1; margin-top: 16px; font-size: clamp(17px, 1.4vw, 21px); }
 .motion .reveal { position: absolute; right: var(--gut); top: 50%; width: min(40vw, 560px); transform: translateY(-50%); visibility: hidden; }
 .motion .rail { position: absolute; z-index: 3; right: var(--gut); bottom: 28px; display: flex; gap: 6px; }
+.motion .rail:focus-within { opacity: 1 !important; pointer-events: auto !important; } /* (in the tab order everywhere: it shows when it has focus, R4-21) */
 .motion .rail button { min-width: 44px; min-height: 44px; padding: 0 6px; font-weight: 700; font-size: 13px; color: rgba(255,255,255,.45); border-bottom: 2px solid rgba(255,255,255,.16); transition: color .3s, border-color .3s; }
 .motion .rail button.is-on { color: #fff; border-color: var(--red); }
 
@@ -147,8 +152,10 @@ b { font-weight: 700; }
 /* ------------------------------------------------------------- stars */
 .stars { background: var(--red); color: #fff; }
 .stars .wrap { padding: clamp(70px, 10vw, 140px) 0 clamp(70px, 9vw, 120px); }
-.stars-head { display: grid; gap: 14px; margin-bottom: clamp(40px, 6vw, 80px); }
-.stars-head p:last-child { font-size: 18px; max-width: 30em; }
+.stars-head { display: grid; grid-template-columns: 1fr minmax(0, 440px); gap: 28px 56px; align-items: end; margin-bottom: clamp(40px, 6vw, 80px); }
+.stars-intro { display: grid; gap: 14px; }
+.stars-intro p:last-child { font-size: 18px; max-width: 30em; }
+.stars-photo { width: 100%; aspect-ratio: 457 / 186; object-fit: cover; border-radius: 10px; }
 .star-list { list-style: none; }
 .star { display: grid; grid-template-columns: min(260px, 20vw) 1fr auto; gap: 18px 40px; align-items: center; padding: 34px 0; border-top: 1.5px solid rgba(255,255,255,.45); }
 .star-main { grid-column: 2; }
@@ -189,6 +196,8 @@ b { font-weight: 700; }
 .switch input:checked + .knob { background: var(--red); }
 .switch input:checked + .knob::after { transform: translateX(26px); }
 .switch input:focus-visible + .knob { outline: 3px solid #fff; outline-offset: 3px; }
+.switch .s-off, .switch .s-on { transition: opacity .25s; }
+.switch:has(input:checked) .s-off, .switch:has(input:not(:checked)) .s-on { opacity: .4; } /* (the two states named, the one in force lit, R4-18) */
 .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
 .tab-pill { position: absolute; left: 0; top: 0; width: 0; height: 44px; border-radius: 4px; background: var(--red); transition: transform .5s cubic-bezier(.2,.8,.2,1), width .5s cubic-bezier(.2,.8,.2,1); }
 .tabs button { position: relative; min-height: 44px; padding: 0 16px; border-radius: 4px; font-weight: 800; font-stretch: 85%; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); transition: background-color .2s, color .2s; }
@@ -248,7 +257,8 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .motion .shot.tall img { aspect-ratio: 3 / 4; }
   .motion .shot:not(.tall) { align-self: flex-end; margin-bottom: 6vh; }
   /* the end frame is the whole screen (R3-22): the last photo has left it entirely, the marquee runs edge to edge */
-  .motion .story-end { flex: 0 0 97vw; align-self: stretch; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; overflow: hidden; }
+  .motion .story-end { flex: 0 0 100vw; align-self: stretch; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; overflow: hidden; }
+  .motion .story-end .story-facts { justify-items: center; text-align: center; } /* (the whole screen, the facts in its middle, R4-16) */
   .motion .story-end .marquee { padding: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
   .motion .story-pin { padding-top: 64px; box-sizing: border-box; }
   .motion .story-pin { position: relative; }
@@ -282,7 +292,8 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
 .map { position: relative; margin-top: 28px; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #1c1a19; }
 .map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.9) contrast(.95); opacity: 0; transition: opacity .9s; }
 .map iframe.is-loaded { opacity: 1; }
-.map-open { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; text-decoration: none; }
+.map-open { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; font-weight: 700; text-decoration: none; }
+.map-go { padding: 8px 16px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
 
 /* ------------------------------------------------------------- contact */
 .contact { background: var(--red); color: #fff; }
@@ -331,7 +342,8 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .hero-copy .eyebrow { margin-bottom: 10px; }
   .hero-tags { display: none; }
   .scroll-cue { display: none; }
-  .motion .build-3d { -webkit-mask: linear-gradient(#000 58%, rgba(0,0,0,.14) 75%); mask: linear-gradient(#000 58%, rgba(0,0,0,.14) 75%); }
+  /* (round under the burger: a straight fade read as a band of paper with a ruled lower edge, R4-20) */
+  .motion :is(.build-3d, .build-still) { -webkit-mask: radial-gradient(110% 31% at 50% 37%, #000 62%, rgba(0,0,0,.14) 100%); mask: radial-gradient(110% 31% at 50% 37%, #000 62%, rgba(0,0,0,.14) 100%); }
   /* centred by its margin, not a transform, so the reveal's step back (scale, origin top centre) stays centred */
   .motion .build { left: 50%; top: 11svh; width: min(124vw, 58svh); margin-left: calc(min(124vw, 58svh) / -2); transform: none; }
   .motion .steps, .motion .reveal { left: 16px; right: 16px; width: auto; top: auto; bottom: 140px; }
@@ -351,7 +363,7 @@ html:not(.js) .tabs button[aria-selected="true"] { background: var(--red); }
   .motion .rail button { min-width: 38px; }
   .star, .star:not(:has(.star-photo)) { grid-template-columns: 1fr; gap: 8px; padding: 28px 0; }
   .star-main, .star-price, .star:not(:has(.star-photo)) .star-main { grid-column: auto; }
-  .star-photo { width: min(100%, 320px); }
+  .stars-head { grid-template-columns: 1fr; }
   .board-photo { width: 38vw; }
   .star-price { text-align: left; }
   .star-price .inc { margin-left: 0; }

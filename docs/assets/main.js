@@ -89,19 +89,9 @@
     });
   });
   placePill(tabs[0]);
-  // on wide screens the board keeps the height of its tallest tab, so switching tabs never moves the page below
-  // (a moved page leaves every scroll trigger after it stale: the story pin then engages late and snaps)
-  function sizePanels() {
-    panels.style.minHeight = '';
-    if (innerWidth < 900) return;
-    const all = $$('.panel', panels), shown = all.find(p => !p.hidden);
-    const max = Math.max(...all.map(p => { all.forEach(q => q.hidden = q !== p); return panels.offsetHeight; }));
-    all.forEach(q => q.hidden = q !== shown);
-    panels.style.minHeight = max + 'px';
-  }
-  sizePanels();
+  // (the board hugs its tab at every width: the switch eases the box to the new height, then refreshes the scroll triggers, R4-18)
   addEventListener('resize', () => placePill(tabs.find(b => b.getAttribute('aria-selected') === 'true')));
-  document.fonts && document.fonts.ready.then(() => { sizePanels(); placePill(tabs.find(b => b.getAttribute('aria-selected') === 'true')); window.ScrollTrigger && ScrollTrigger.refresh(); });
+  document.fonts && document.fonts.ready.then(() => { placePill(tabs.find(b => b.getAttribute('aria-selected') === 'true')); window.ScrollTrigger && ScrollTrigger.refresh(); });
 
   // prices swap to their "en menu" value: the old one leaves upwards, the new one comes from below
   const toggle = $('[data-menu-toggle]');
@@ -147,7 +137,6 @@
   /* ---------------------------------------------------------------- motion (skipped for reduced motion: the static layout is the page) */
   if (reduce || !window.gsap || !window.ScrollTrigger) { $$('.star').forEach(s => s.classList.add('is-in')); addEventListener('resize', window.__heroRest); return; }
   gsap.registerPlugin(ScrollTrigger);
-  ScrollTrigger.addEventListener('refreshInit', sizePanels);
   document.documentElement.classList.add('motion');
 
   const lenis = window.Lenis ? new Lenis({ lerp: .11, smoothWheel: true }) : null;
@@ -190,8 +179,9 @@
 
   const mobile = () => innerWidth < 900;
   // (when it is in, the page is drawn again: the photo stood in for it until then)
-  const load3d = () => load3d.p || (load3d.p = import('./burger3d.js?v=3').then(() => introAt(intro.progress * TOTAL), () => {}));
-  addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(load3d), 2500));
+  const load3d = () => load3d.p || (load3d.p = import('./burger3d.js?v=4').then(() => introAt(intro.progress * TOTAL), () => {}));
+  // (as soon as the first view is in and the page is idle: the hero photo gets the link first, R4-10)
+  addEventListener('load', () => (window.requestIdleCallback || setTimeout)(load3d, { timeout: 1500 }));
   // (and at the first sign of scrolling: on a slow link every second counts, R3-7)
   for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => load3d(), { once: true, passive: true });
 
@@ -212,7 +202,8 @@
     const st = mstage.getBoundingClientRect(), r = bphoto.getBoundingClientRect();
     const dest = { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height / 2 };
     // the end scale keeps the photo covering the screen with the piece on that spot
-    const sc1 = 1.02 * Math.max(1.5, dest.x / (bx - ox), (vw - dest.x) / (ox + D - bx), dest.y / (by - oy), (vh - dest.y) / (oy + D - by));
+    // (the push stops at the 2000 px source's own scale where cover allows: past it the photo went soft at 1440, R4-15)
+    const sc1 = 1.02 * Math.max(Math.min(1.5, 2000 / D / 1.02), dest.x / (bx - ox), (vw - dest.x) / (ox + D - bx), dest.y / (by - oy), (vh - dest.y) / (oy + D - by));
     G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 - py },
       k0, b: { x: bx, y: by }, dest, sc1,
       // phones: how far the burger steps back for the reveal, so its base (86% of the box) clears the reveal's title
@@ -229,7 +220,7 @@
     rimG.style.opacity = 1 - seg(s, 2, 3.6);
     rimG.style.visibility = s > 3.6 ? 'hidden' : '';
     // the dolly: one continuous curve, no plateau, carrying the hero piece to where the fillet will be
-    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.6, eio(seg(h, 0, .55)));
+    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.3, eio(seg(h, 0, .55))); // (the build's camera starts on the whole fillet now: a shorter push, R4-2)
     const d = eio(seg(p, .2, 1));
     let tx = lerp(G.pc.x, G.dest.x - G.vw / 2 - sc * (G.b.x - G.vw / 2), d), ty = lerp(G.pc.y, G.dest.y - G.vh / 2 - sc * (G.b.y - G.vh / 2), d);
     // once the window is wider than the photo's margin, the photo always covers the screen: no edge ever shows
@@ -267,13 +258,15 @@
     // still stands in for it, and the finished burger shows only at the reveal, as it would have (R3-7)
     const ready = !!window.__burger;
     bphoto.style.opacity = ready ? seg(u, 8.16, 8.26) : seg(u, 7.85, 8.0);
-    still.style.opacity = ready ? 0 : 1 - seg(u, 7.85, 8.0);
+    still.style.setProperty('--so', (1 - seg(u, 7.85, 8.0)).toFixed(3)); // (once the 3D is in, the still fades out under it: styles.css)
     steps.forEach((s, i) => {
       const a = STARTS[i], b = STARTS[i + 1], k = eout(seg(u, a, a + .25)), o = eio(seg(u, b - .25, b));
       show(s, k * (1 - o), 26 * (1 - k) - 26 * o);
     });
     const r = eout(seg(u, 7.95, 8.3));
     show(reveal, r, 30 * (1 - r));
+    // (its link stays in the tab order: focused before the reveal is on screen, the page goes to the reveal, R4-21)
+    reveal.style.visibility = 'visible'; reveal.style.pointerEvents = r > .5 ? '' : 'none';
     const cur = STARTS.findLastIndex(s => u >= s) + 1;
     railB.forEach((b, i) => b.classList.toggle('is-on', cur === i + 1));
   }
@@ -283,20 +276,21 @@
   const DIVE = 1.3, HAND = [1.2, 1.65], BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
   function introAt(v) {
     const h = seg(v, ...HAND), u = clamp((v - BUILD) / UNIT, 0, UNITS);
-    if (v > .02) load3d();
+    if (v > .02) { load3d(); if (!photo.sizes.includes('140')) photo.sizes = 'max(140vw, 140svh)'; } // (the dive asks for the 2000 px photo once: R4-15)
     heroAt(seg(v, 0, DIVE), h);
     makingAt(u);
     // the rack focus: the build comes sharp over the hand-off, and starts in the hero photo's gold (its crumb), then warms
     // to the fillet's own colour over the first half unit (R3-8)
     const f = 14 * (1 - seg(h, .55, .95)), g = 1 - seg(u, 0, .5);
-    const fl = (f > .2 ? `blur(${f.toFixed(1)}px) ` : '') + (g > .01 ? `brightness(${(1 + .52 * g).toFixed(3)}) hue-rotate(${(15 * g).toFixed(1)}deg) saturate(${(1 - .2 * g).toFixed(3)})` : '');
+    const fl = (f > .2 ? `blur(${f.toFixed(1)}px) ` : '') + (g > .01 ? `brightness(${(1 + .52 * g).toFixed(3)}) saturate(${(1 - .2 * g).toFixed(3)})` : ''); // (no hue shift: it turned crumbs lime, R4-2)
     for (const el of [mstage.querySelector('.build-3d'), still]) if (el) el.style.filter = h > .45 ? fl : '';
     // the canvas mask (a floor of .62 under the step copy) comes in with the first step only: no murky right half on the
     // hand-off, where there is no copy to read (R3-19)
     mstage.style.setProperty('--mk', (1 - .38 * seg(u, .55, .8)).toFixed(3));
     // the rail arrives once the crust is sharp (R3-8)
+    // (it stays in the tab order: hidden by opacity only, it shows when a key brings focus to it, R4-21)
     const ro = seg(u, .3, .6) * (1 - seg(u, 7.6, 7.85));
-    rail.style.opacity = ro; rail.style.visibility = ro > .01 ? 'visible' : 'hidden';
+    rail.style.opacity = ro; rail.style.pointerEvents = ro > .01 ? '' : 'none';
     // on phones the burger steps back for the reveal's copy, before the copy comes in (the 3D camera follows the box)
     build.style.scale = G.m ? lerp(1, G.rs, eio(seg(u, 7.5, 8.0))) : '';
   }
@@ -308,6 +302,7 @@
   window.__buildY = u => window.__introY(BUILD + u * UNIT);
   railB.forEach((b, i) => b.addEventListener('click', () => (load3d(), jumpY(intro.start + (BUILD + MIDS[i] * UNIT) / TOTAL * (intro.end - intro.start)))));
   addEventListener('burger-ready', () => introAt(intro.progress * TOTAL));
+  reveal.addEventListener('focusin', () => { if (+reveal.style.opacity < .5) jumpY(window.__buildY(8.5)); });
 
   /* STORY: the festival road scrolls sideways on wide screens */
   const mmq = gsap.matchMedia();

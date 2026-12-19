@@ -1,7 +1,7 @@
 # The cook's glove (R3-5): one real gloved hand from Pexels 12282853 at 26.0 s (black nitrile, like the client's reel),
 # side-on, the index pressing down, the whole hand in frame and the bare forearm leaving the frame's left edge.
 # Run from the repo root after eye.py: python3 tools/layers/glove.py
-# Out: docs/assets/burger/glove.webp (sharp), glove-blur.webp (the same hand with the blur of its leave), and eye.json's
+# Out: docs/assets/burger/glove.webp (the hand on the crown; its lift-off is glove_lift.py), and eye.json's
 # "glove" rect (world units, relative to the fingertip, which burger3d.js locks onto the top bun).
 # What is done to the frame: the raw patty under the finger taken out (Apple Vision subject matte, minus the patty's pink
 # and white), holes filled, the fingertip's outline smoothed, edge colours pulled from the glove's inside (no pink fringe);
@@ -93,11 +93,7 @@ def save(rgb_, a_, name, k=.7):
     Image.fromarray(im).save(f'{OUT}/{name}', quality=88, method=6)
     return im.shape
 shape = save(rgb, a, 'glove.webp')
-# the leave: the hand's blur as it lifts away up and to the left (a 25 px streak at -35 degrees)
-kk = np.zeros((25, 25), np.float32); kk[12] = 1
-kk = cv2.warpAffine(kk, cv2.getRotationMatrix2D((12, 12), -35, 1), (25, 25)); kk /= kk.sum()
-pb, ab = cv2.filter2D(rgb * a[..., None], -1, kk), cv2.filter2D(a, -1, kk)
-save(pb / np.maximum(ab[..., None], 1e-4), ab, 'glove-blur.webp')
+# (its leave is the clip's own next frames: glove_lift.py, R4-7)
 
 # world size: GS units per source px. The patty under this finger is the size of our bun; the hand is drawn smaller than
 # that scale (.74): at the true scale its dark mass read three times the bun (round-3 review), and the palm is now a little

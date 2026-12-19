@@ -22,11 +22,14 @@ used as stand-ins until the client's own shots arrive:
 - the build's eye-level fillet, buns and pickles: https://unsplash.com/photos/a-chicken-sandwich-on-a-plate-next-to-a-basket-of-fries-8JklXjB2X3w,
   `tools/layers/eye.py` (graded to the client's photo)
 Everything else in the 3D build is the client's own: their Cheesy Bacon photo (the end frame, the bacon, the cheddar, the
-bits, `tools/layers/build.py`), and their reel (the tray paper, the shop's poster wall behind it from the reel frame
-land/m/001, the sauce, the cheddar stream and the set-down's motion, `tools/layers/set.py`), cut out with Apple Vision
-(`swift tools/cutout.swift in.jpg out.png`), except two stock pieces (Pexels License) until the client films their own:
-- the gloved hand that sets the buns down: https://www.pexels.com/video/12282853/ at 26.0 s, `tools/layers/glove.py`
-- the two plain bacon strips in the eye-level bacon row: the same video at 72 s, `tools/layers/eye.py` (graded to the client's bacon)
+bits, `tools/layers/build.py`; the two rashers laid on the fillet at eye level, `tools/layers/toppings.py`), and their reel
+(the tray paper, the shop's poster wall behind it from the reel frame land/m/001, the cheddar stream and the set-down's
+motion, `tools/layers/set.py`; the sauce, pour frame 010, `tools/layers/toppings.py`; the cheddar collecting on the crown,
+pour frames 025–112, `tools/layers/cap.py`), cut out with Apple Vision (`swift tools/cutout.swift in.jpg out.png`), except
+one stock piece (Pexels License) until the client films their own:
+- the gloved hand that sets the buns down and lifts off: https://www.pexels.com/video/12282853/ at 26 s + 1/24 to 8/24
+  (its own frames), `tools/layers/glove.py` (the rect) and `tools/layers/glove_lift.py` (the nine frames)
+The still that stands in for the 3D while it loads is the build's own frame, `node tools/still.mjs <url>`.
 Stock video looked at and not used: https://www.pexels.com/video/29616671/ (bare hands), https://www.pexels.com/video/8477407/.
 The Stars and menu photos are the client's menu-board photos
 (`tools/menu_photos.py`, classical retouching of the printed labels). Font: Mona Sans (GitHub, SIL OFL).
