@@ -1,7 +1,7 @@
 // Frame times while wheel-scrolling through a range (real wheel events, so Lenis runs as for a visitor).
-import { chromium } from '/Users/adroguetimoteo/.npm/_npx/9833c18b2d85bc59/node_modules/playwright/index.mjs';
+import { launch } from './pw.mjs';
 const [url, from, to] = [process.argv[2], +process.argv[3], +process.argv[4]];
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-mock-keychain', '--password-store=basic'] });
+const b = await launch(['--use-mock-keychain', '--password-store=basic']);
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await p.goto(url, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
 await p.evaluate(y => window.lenis.scrollTo(y, { immediate: true, force: true }), from * 900);

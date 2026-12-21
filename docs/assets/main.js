@@ -12,30 +12,39 @@
   // ponytail: the site's Lightspeed link (mylightspeed.app/PPKJXNGL/C-ordering/menu) answered "page not found"
   // on 3 Nov 2026 and is missing from their Linktree; paste a working ordering URL here to show every "Commander".
   const ORDER_URL = '';
-  if (ORDER_URL) $$('[data-order]').forEach(a => { a.href = ORDER_URL; a.hidden = false; });
+  if (ORDER_URL) $$('[data-order]').forEach(a => Object.assign(a, { href: ORDER_URL, target: '_blank', rel: 'noopener', hidden: false }));
 
   /* ---------------------------------------------------------------- opening hours (HORAIRES story, Linktree) */
   const HOURS = { 1: [['11:30', '14:00'], ['18:00', '21:30']], 2: [['11:30', '14:00'], ['18:00', '21:30']], 3: [['11:30', '14:00'], ['18:00', '21:30']],
     4: [['11:30', '14:00'], ['18:00', '21:30']], 5: [['11:30', '14:00'], ['18:00', '22:00']], 6: [['11:30', '22:00']], 0: [['11:30', '21:30']] };
+  // closing days (holidays, a festival weekend), as 'YYYY-MM-DD' in Neuchâtel time: the bar, the dock and the sign say
+  // "Fermé" all day and point to the next day that opens. Empty until the client sends their dates (audit, to confirm).
+  const CLOSED = [];
   const mins = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
-  function zurich() {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-      .formatToParts(new Date()).map(p => [p.type, p.value]));
-    return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), m: +parts.hour * 60 + +parts.minute };
+  function zurich(now) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(now).map(p => [p.type, p.value]));
+    return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), m: +parts.hour * 60 + +parts.minute, ymd: [parts.year, parts.month, parts.day] };
   }
-  function status() {
-    const { day, m } = zurich();
-    for (const [a, b] of HOURS[day]) if (m >= mins(a) && m < mins(b)) return { open: true, short: `Ouvert · jusqu'à ${b}`, sub: `jusqu'à ${b}`, day };
-    const later = HOURS[day].find(([a]) => mins(a) > m);
-    const next = later ? `ouvre à ${later[0]}` : `ouvre demain à ${HOURS[(day + 1) % 7][0][0]}`;
-    return { open: false, short: `Fermé · ${next}`, sub: next, day };
+  const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  function status(now = new Date(), closed = CLOSED) {
+    const { day, m, ymd: [y, mo, d] } = zurich(now);
+    // (k days from today, as the list writes it: date arithmetic in UTC, so a change of clocks never shifts a day)
+    const shut = k => closed.includes(new Date(Date.UTC(y, mo - 1, +d + k)).toISOString().slice(0, 10));
+    if (!shut(0)) for (const [a, b] of HOURS[day]) if (m >= mins(a) && m < mins(b)) return { open: true, state: 'Ouvert', sub: `jusqu'à\u00a0${b}`, day };
+    const later = !shut(0) && HOURS[day].find(([a]) => mins(a) > m);
+    let k = 1; while (k < 60 && shut(k)) k++;
+    const next = later ? `ouvre à\u00a0${later[0]}` : `ouvre ${k === 1 ? 'demain' : DAYS[(day + k) % 7]} à\u00a0${HOURS[(day + k) % 7][0][0]}`;
+    return { open: false, state: 'Fermé', sub: next, day };
   }
+  window.__statusAt = (iso, closed) => status(new Date(iso), closed); // for func.mjs
   function paintStatus() {
     const s = status();
-    $$('[data-status]').forEach(el => { el.classList.toggle('is-open', s.open); $('.status-txt', el).textContent = s.short; });
+    // (two parts: one line in the bar, two in the phone dock, where one line pushed "Itinéraire" off a 390 px screen)
+    $$('[data-status]').forEach(el => { el.classList.toggle('is-open', s.open); $('.st-state', el).textContent = s.state; $('.st-next', el).textContent = s.sub; });
     const neon = $('[data-neon]');
     neon.classList.toggle('is-open', s.open);
-    $('.neon-word', neon).textContent = s.open ? 'Ouvert' : 'Fermé';
+    $('.neon-word', neon).textContent = s.state;
     $('.neon-sub', neon).textContent = s.sub;
     $$('.hours [data-days]').forEach(r => r.toggleAttribute('data-today', r.dataset.days.split(' ').includes(String(s.day))));
   }
@@ -130,6 +139,11 @@
 
   // photos fade in as they arrive instead of popping
   $$('.shot img').forEach(img => { const done = () => img.classList.add('is-loaded'); img.complete ? done() : (img.addEventListener('load', done), img.addEventListener('error', done)); });
+  // where the festival photos scroll sideways on their own (phones, reduced motion), the arrow keys scroll them too: the
+  // strip takes a tab stop then, and only then (on wide screens the page's scroll drives it, and it has no box of its own)
+  const shots = $('.shots');
+  const shotsKeys = () => shots.scrollWidth > shots.clientWidth + 1 ? shots.tabIndex = 0 : shots.removeAttribute('tabindex');
+  addEventListener('load', shotsKeys); addEventListener('resize', shotsKeys);
 
   // a link can open a menu tab on its way there (the Secret's "Le menu" opens the Burgers)
   $$('a[data-tab]').forEach(a => a.addEventListener('click', () => selectTab($('#' + a.dataset.tab))));

@@ -1,7 +1,7 @@
 // Repro: at a small window, switch a menu tab, then scroll into the story; is the story pinned when its top reaches the top?
-import { chromium } from '/Users/adroguetimoteo/.npm/_npx/9833c18b2d85bc59/node_modules/playwright/index.mjs';
+import { launch } from './pw.mjs';
 const [url, w, h, tab] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5]];
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await launch();
 const p = await b.newPage({ viewport: { width: w, height: h } });
 await p.goto(url, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
 await p.evaluate(() => window.lenis.scrollTo(document.querySelector('#menu'), { immediate: true, force: true })); await p.waitForTimeout(800);

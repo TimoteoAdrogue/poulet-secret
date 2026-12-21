@@ -1,7 +1,7 @@
 // List Unsplash search results (free-licence photos only, Unsplash+ skipped): node tools/unsplash.mjs <query> <outdir>
-import { chromium } from '/Users/adroguetimoteo/.npm/_npx/9833c18b2d85bc59/node_modules/playwright/index.mjs';
+import { launch } from './pw.mjs';
 const [q, out] = process.argv.slice(2);
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await launch();
 const p = await b.newPage({ viewport: { width: 1400, height: 1200 }, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' });
 await p.goto('https://unsplash.com/s/photos/' + encodeURIComponent(q) + '?license=free', { waitUntil: 'domcontentloaded', timeout: 45000 });
 await p.waitForTimeout(3500);

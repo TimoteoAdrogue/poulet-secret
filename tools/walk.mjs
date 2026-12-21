@@ -1,8 +1,8 @@
 // Scroll walk: screenshots at given scroll fractions of each pinned scene, plus console errors.
 // node tools/walk.mjs <url> <outdir> <w> <h> [mobile]
-import { chromium } from '/Users/adroguetimoteo/.npm/_npx/9833c18b2d85bc59/node_modules/playwright/index.mjs';
+import { launch } from './pw.mjs';
 const [url, out, w, h, mob] = process.argv.slice(2);
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-mock-keychain', '--password-store=basic'] });
+const b = await launch(['--use-mock-keychain', '--password-store=basic']);
 const c = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, isMobile: !!mob, hasTouch: !!mob });
 const p = await c.newPage();
 const errs = [];

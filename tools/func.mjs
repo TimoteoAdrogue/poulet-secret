@@ -1,7 +1,7 @@
 // Functional checks for the scroll-driven page.
-import { chromium } from '/Users/adroguetimoteo/.npm/_npx/9833c18b2d85bc59/node_modules/playwright/index.mjs';
+import { launch } from './pw.mjs';
 const base = process.argv[2];
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-mock-keychain', '--password-store=basic'] });
+const b = await launch(['--use-mock-keychain', '--password-store=basic']);
 const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
 const near = async (p, sel) => p.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), sel);
 // wait for a state instead of a fixed time: under CPU load a fixed wait is what made checks flaky (20/22)
@@ -96,6 +96,19 @@ ok(await p.evaluate(() => document.querySelector('.tv-inner').style.getPropertyV
 ok(await p.evaluate(() => [...document.querySelectorAll('[data-rise]')].filter(e => e.getBoundingClientRect().bottom < innerHeight * .64).every(e => getComputedStyle(e).opacity === '1')), 'risen blocks are fully shown after a jump');
 ok(await p.evaluate(() => !!document.querySelector('.map iframe')), 'map iframe loaded');
 ok(await p.evaluate(() => document.querySelectorAll('[data-order]:not([hidden])').length === 0), 'no dead Commander button shown');
+// (R5) closing days: Thu 24 Dec 2026 at noon is a lunch service unless the day is listed closed; the next opening skips
+// every closed day, across the year's end too ("ouvre samedi", not "ouvre demain")
+ok(await p.evaluate(() => {
+  const s = (iso, closed = []) => { const r = window.__statusAt(iso, closed); return r.state + ' ' + r.sub.replace(/\u00a0/g, ' '); };
+  return [[s('2026-12-24T12:00:00+01:00'), "Ouvert jusqu'à 14:00"],
+    [s('2026-12-24T12:00:00+01:00', ['2026-12-24', '2026-12-25', '2026-12-26']), 'Fermé ouvre dimanche à 11:30'],
+    [s('2026-12-24T22:30:00+01:00'), 'Fermé ouvre demain à 11:30'],
+    [s('2026-12-23T22:00:00+01:00', ['2026-12-24']), 'Fermé ouvre vendredi à 11:30'],
+    [s('2026-12-31T23:00:00+01:00', ['2027-01-01']), 'Fermé ouvre samedi à 11:30'],
+    [s('2026-12-24T09:00:00+01:00'), 'Fermé ouvre à 11:30']].every(([a, b]) => a === b);
+}), 'closing days: the status skips them and names the day it opens');
+// (R5) the festival strip takes a tab stop only where it scrolls by itself: on wide screens the page's scroll drives it
+ok(await p.evaluate(() => !document.querySelector('.shots').hasAttribute('tabindex')), 'desktop: the festival strip takes no tab stop');
 // deep link
 p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 await p.goto(base + '#lieu', { waitUntil: 'load' }); await p.waitForTimeout(2500);
@@ -125,12 +138,42 @@ ok(await m.evaluate(() => {
   const d = g.getImageData(0, 0, c.width, 8).data; let n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] > 100 && d[i + 2] < 90) n++;
   return n >= 6; }), 'phone: the cheddar stream starts at the top edge (u 6.45)');
+// (R5) phone: the festival strip scrolls by itself, so it takes a tab stop and the arrow keys scroll it
+{
+  const y = await m.evaluate(() => document.querySelector('.shots').getBoundingClientRect().top + window.lenis.scroll - 100);
+  await go(m, y); await m.focus('.shots'); await m.keyboard.press('ArrowRight'); await m.waitForTimeout(500);
+  ok(await m.evaluate(() => { const s = document.querySelector('.shots'); return s.tabIndex === 0 && document.activeElement === s && s.scrollLeft > 0; }), 'phone: the festival strip scrolls with the arrow keys');
+}
+// (R5) phone dock: the longest status ("ouvre demain à 11:30", after closing) leaves both buttons inside the dock, from
+// 360 px (most Androids) up; on one line it pushed "Itinéraire" past the edge of a 390 px screen
+{
+  const fit = [];
+  for (const w of [360, 390, 414]) {
+    const d = await (await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true })).newPage();
+    await d.goto(base, { waitUntil: 'load' }); await d.waitForTimeout(500);
+    fit.push(await d.evaluate(async () => {
+      const k = document.querySelector('.dock'), last = k.querySelector('a:last-child');
+      k.classList.add('is-on'); k.style.transition = 'none';
+      k.querySelector('.st-state').textContent = 'Fermé'; k.querySelector('.st-next').textContent = 'ouvre demain à\u00a011:30';
+      await new Promise(r => requestAnimationFrame(r));
+      const kr = k.getBoundingClientRect(), lr = last.getBoundingClientRect(), s = k.querySelector('.status').getBoundingClientRect();
+      return lr.right <= kr.right - 4 && kr.right <= innerWidth && s.height < 32 ? '' : `${innerWidth}px: ${Math.round(lr.right)}/${Math.round(kr.right)}, status ${Math.round(s.height)}px tall`;
+    }));
+    await d.context().close();
+  }
+  ok(fit.every(x => !x), 'phone dock: both buttons fit, status on two lines (360, 390, 414 px) ' + fit.filter(Boolean).join('; '));
+}
 // slow link (R3-7): at 1.5 Mbit/s, the stage never shows the finished burger before step 07, and is never empty: until the
 // 3D is ready (window.__burger, set once its photos are in) the fillet still stands in for it
 {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), sp = await ctx.newPage(), cdp = await ctx.newCDPSession(sp);
-  // (R4-10: 150 ms after the 3D is ready, the still is mid-fade, not gone)
-  await ctx.addInitScript(() => addEventListener('burger-ready', () => setTimeout(() => { const s = document.querySelector('.build-still'); window.__fade = s ? +getComputedStyle(s).opacity : -1; }, 150)));
+  // (R4-10: once the 3D is ready, the still fades out over a few frames, it does not vanish; R5: sampled every frame, not
+  // once at 150 ms, which a slow GPU's first shader compile could swallow whole before the fade had started)
+  await ctx.addInitScript(() => addEventListener('burger-ready', () => {
+    const s = document.querySelector('.build-still'), t0 = performance.now(), seen = [];
+    const f = () => { seen.push(+getComputedStyle(s).opacity); if (seen.at(-1) > .001 && performance.now() - t0 < 4000) requestAnimationFrame(f); else window.__fade = seen; };
+    requestAnimationFrame(f);
+  }));
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.5e6 / 8, uploadThroughput: .75e6 / 8 });
   const t0 = Date.now(); await sp.goto(base, { waitUntil: 'domcontentloaded' });
@@ -157,7 +200,8 @@ ok(await m.evaluate(() => {
   ok(!empty.length, 'slow link: the stage is never empty (still, then 3D) ' + empty.join(' '));
   ok(full.length > 0 && full.every(Boolean), `slow link: the still is the whole frame (set and all), not a lone fillet (${full.length} samples)`);
   const fade = await until(sp, () => window.__fade !== undefined, null, 40000) ? await sp.evaluate(() => window.__fade) : null;
-  ok(fade !== null && fade > .05 && fade < .95, `slow link: the 3D comes in under a fading still, no pop (opacity ${fade} 150 ms after ready)`);
+  const mid = fade ? fade.filter(v => v > .05 && v < .95).length : 0;
+  ok(fade && fade[0] > .95 && mid >= 2 && fade.at(-1) < .05, `slow link: the 3D comes in under a fading still, no pop (${fade ? fade.length : 0} frames, ${mid} mid-fade)`);
   await ctx.close();
 }
 // reduced motion: static page, everything readable

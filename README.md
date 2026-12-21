@@ -10,11 +10,14 @@ word for word, from their site, their TV menu PDF and their opening-hours story 
 - `docs/assets/main.js`: hero dive through the logo onto one piece of chicken, which hands over to the 3D build's fillet;
   the 7 steps, menu tabs and "Menu" prices, live opening status. `docs/assets/burger3d.js` (three.js) renders the
   Cheesy Bacon from the layers `tools/layers/build.py` makes (it prints the final view's difference from the photo).
-  `ORDER_URL` at the top re-enables every "Commander" button once the client gives a working ordering link.
+  `ORDER_URL` at the top re-enables every "Commander" button once the client gives a working ordering link; `CLOSED`
+  takes their closing days (`'2026-12-25'`, Neuchâtel time), which the live status skips.
 - `tools/solid.py` + potrace turn the logo into the clean silhouette (lettering filled in); `tools/pole.py` finds the point the hero zooms through.
-- Checks: `node tools/func.mjs <url>` (nav, deep links, rail, tabs, toggle, reveals, reduced motion),
+- Checks: `node tools/func.mjs <url>` (nav, deep links, rail, tabs, toggle, reveals, reduced motion, phone dock, closing days),
   `node tools/copycheck.mjs <url>` (visible text vs `source/SOURCE.md`), `node tools/perf.mjs <url> 0 1.4` (frame times),
-  `python3 tools/ff_check.py <dir>` (Firefox).
+  `python3 tools/ff_check.py <dir>` (Firefox). The Node tools get Playwright from `tools/pw.mjs`: the Mac's npx copy and
+  Chrome where they exist, anywhere else the Playwright Node resolves and its Chromium, with software WebGL for the 3D
+  (serve `docs/` first, e.g. `python3 -m http.server 8766 -d docs`).
 
 Photos: the client's own (pouletsecret.ch, their reel, their TV menu PDF), plus two free photos under the Unsplash License,
 used as stand-ins until the client's own shots arrive:

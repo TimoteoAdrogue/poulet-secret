@@ -16,8 +16,8 @@
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/MonaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/img/hero-fried.webp" as="image">
-<link rel="stylesheet" href="assets/styles.css?v=8">
+<link rel="preload" href="assets/img/hero-fried.webp" as="image" imagesrcset="assets/img/hero-fried.webp 1600w, assets/img/hero-fried-2000.webp 2000w" imagesizes="max(100vw, 100svh)">
+<link rel="stylesheet" href="assets/styles.css?v=9">
 <script>document.documentElement.classList.add('js'); window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message)));</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Restaurant","name":"Poulet Secret","url":"https://pouletsecret.ch/","hasMenu":"https://linktr.ee/poulet.secret","servesCuisine":"Fried chicken","priceRange":"CHF","image":"https://timoteoadrogue.github.io/poulet-secret/assets/img/og.jpg",
@@ -47,7 +47,7 @@
     <a href="#lieu">Où nous trouver</a>
   </nav>
   <div class="bar-right">
-    <p class="status" data-status data-ui><span class="dot" aria-hidden="true"></span><span class="status-txt">Heures d'ouverture</span></p>
+    <p class="status" data-status data-ui><span class="dot" aria-hidden="true"></span><span class="status-txt"><span class="st-state">Heures d'ouverture</span> <span class="st-next"></span></span></p>
     <a class="icon" href="https://www.instagram.com/pouletsecret.ch/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.97.24 2.43.4a4.9 4.9 0 0 1 1.77 1.15 4.9 4.9 0 0 1 1.15 1.77c.16.46.35 1.26.4 2.43.06 1.25.07 1.65.07 4.85s0 3.6-.07 4.85c-.05 1.17-.24 1.97-.4 2.43a4.9 4.9 0 0 1-1.15 1.77 4.9 4.9 0 0 1-1.77 1.15c-.46.16-1.26.35-2.43.4-1.25.06-1.65.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.97-.24-2.43-.4a4.9 4.9 0 0 1-1.77-1.15 4.9 4.9 0 0 1-1.15-1.77c-.16-.46-.35-1.26-.4-2.43C2.2 15.6 2.2 15.2 2.2 12s0-3.6.07-4.85c.05-1.17.24-1.97.4-2.43A4.9 4.9 0 0 1 3.82 3c.46-.16 1.26-.35 2.43-.4C7.5 2.2 7.9 2.2 12 2.2zm0 1.8c-3.14 0-3.5 0-4.74.07-.96.04-1.48.2-1.82.33-.46.18-.78.39-1.13.74-.35.35-.56.67-.74 1.13-.13.34-.29.86-.33 1.82C3.18 8.5 3.18 8.86 3.18 12s0 3.5.06 4.74c.04.96.2 1.48.33 1.82.18.46.39.78.74 1.13.35.35.67.56 1.13.74.34.13.86.29 1.82.33 1.24.06 1.6.06 4.74.06s3.5 0 4.74-.06c.96-.04 1.48-.2 1.82-.33.46-.18.78-.39 1.13-.74.35-.35.56-.67.74-1.13.13-.34.29-.86.33-1.82.06-1.24.06-1.6.06-4.74s0-3.5-.06-4.74c-.04-.96-.2-1.48-.33-1.82a3.1 3.1 0 0 0-.74-1.13 3.1 3.1 0 0 0-1.13-.74c-.34-.13-.86-.29-1.82-.33C15.5 4 15.14 4 12 4zm0 3.65a4.35 4.35 0 1 1 0 8.7 4.35 4.35 0 0 1 0-8.7zm0 1.8a2.55 2.55 0 1 0 0 5.1 2.55 2.55 0 0 0 0-5.1zm5.54-1.98a1.02 1.02 0 1 1-2.04 0 1.02 1.02 0 0 1 2.04 0z"/></svg></a>
     <a class="icon" href="https://www.tiktok.com/@pouletsecret" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.5 2h-3.1v13.6a2.9 2.9 0 1 1-2.05-2.77V9.6a6 6 0 1 0 5.15 5.94V9.13a7.3 7.3 0 0 0 4.3 1.38V7.4a4.2 4.2 0 0 1-4.3-4.2V2z"/></svg></a>
   </div>
@@ -61,7 +61,7 @@
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="hero-stage">
     <img class="hero-photo" src="assets/img/hero-fried.webp" srcset="assets/img/hero-fried.webp 1600w, assets/img/hero-fried-2000.webp 2000w" sizes="max(100vw, 100svh)" alt="Du poulet frit croustillant" width="1600" height="1600" fetchpriority="high">
-    <img class="hero-soft" src="assets/img/hero-fried-soft.webp" alt="" aria-hidden="true" width="400" height="400">
+    <img class="hero-soft" src="assets/img/hero-fried-soft.webp" alt="" width="400" height="400">
     <svg class="hero-veil" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <mask id="hole" maskUnits="userSpaceOnUse" x="-50000" y="-50000" width="100000" height="100000">
@@ -83,7 +83,7 @@
       <div class="ctas">
         <a class="btn btn-red" href="#menu">Le menu</a>
         <a class="btn btn-line" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Itinéraire</a>
-        <a class="btn btn-line" data-order hidden target="_blank" rel="noopener">Commander</a>
+        <a class="btn btn-line" data-order hidden>Commander</a>
       </div>
       <p class="hero-tags"><span>100% Fait maison</span><span>Option gluten free</span></p>
     </div>
@@ -147,7 +147,7 @@
     <div class="reveal">
       <p class="reveal-title" aria-hidden="true">Cheesy Bacon</p>
       <p class="desc">Pain brioché, poulet frit, sauce Poulet Secret, bacon croustillant, cornichons, Melty Cheddar nappé sur le dessus et éclats de bacon.</p>
-      <div class="ctas"><a class="btn btn-red" href="#menu" data-tab="t-burgers">Le menu</a><a class="btn btn-ink" data-order hidden target="_blank" rel="noopener">Commander</a></div>
+      <div class="ctas"><a class="btn btn-red" href="#menu" data-tab="t-burgers">Le menu</a><a class="btn btn-ink" data-order hidden>Commander</a></div>
     </div>
   </div>
 </section>
@@ -196,14 +196,14 @@
       </div>
       <div class="tabs" role="tablist" aria-label="Catégories">
         <span class="tab-pill" aria-hidden="true"></span>
-        <button role="tab" id="t-chicken" aria-controls="c-chicken" aria-selected="true">Fried chicken</button>
-        <button role="tab" id="t-burgers" aria-controls="c-burgers" aria-selected="false" tabindex="-1">Burgers</button>
-        <button role="tab" id="t-legends" aria-controls="c-legends" aria-selected="false" tabindex="-1">Legends</button>
-        <button role="tab" id="t-kids" aria-controls="c-kids" aria-selected="false" tabindex="-1">Kids</button>
-        <button role="tab" id="t-sides" aria-controls="c-sides" aria-selected="false" tabindex="-1">Sides</button>
-        <button role="tab" id="t-sauces" aria-controls="c-sauces" aria-selected="false" tabindex="-1">Sauces</button>
-        <button role="tab" id="t-drinks" aria-controls="c-drinks" aria-selected="false" tabindex="-1">Boisson</button>
-        <button role="tab" id="t-desserts" aria-controls="c-desserts" aria-selected="false" tabindex="-1">Desserts</button>
+        <button type="button" role="tab" id="t-chicken" aria-controls="c-chicken" aria-selected="true">Fried chicken</button>
+        <button type="button" role="tab" id="t-burgers" aria-controls="c-burgers" aria-selected="false" tabindex="-1">Burgers</button>
+        <button type="button" role="tab" id="t-legends" aria-controls="c-legends" aria-selected="false" tabindex="-1">Legends</button>
+        <button type="button" role="tab" id="t-kids" aria-controls="c-kids" aria-selected="false" tabindex="-1">Kids</button>
+        <button type="button" role="tab" id="t-sides" aria-controls="c-sides" aria-selected="false" tabindex="-1">Sides</button>
+        <button type="button" role="tab" id="t-sauces" aria-controls="c-sauces" aria-selected="false" tabindex="-1">Sauces</button>
+        <button type="button" role="tab" id="t-drinks" aria-controls="c-drinks" aria-selected="false" tabindex="-1">Boisson</button>
+        <button type="button" role="tab" id="t-desserts" aria-controls="c-desserts" aria-selected="false" tabindex="-1">Desserts</button>
       </div>
 
       <div class="panels">
@@ -295,7 +295,7 @@
         <p>L'an dernier, nous avons ouvert notre premier restaurant, au <b>centre de Neuchâtel</b>. Même recette, même croustillant — mais maintenant tous les jours, pas seulement en été.</p>
         <p>On nous retrouve aussi chaque année sur les plus grands festivals de Suisse : <b>Greenfield</b>, <b>Fantasy Basel</b>, <b>Venoge</b>, <b>Summerside</b>, <b>Frauenfeld</b>, <b>Estivale Open Air</b> et bien d'autres.</p>
       </div>
-      <div class="shots">
+      <div class="shots" role="region" aria-label="Photos des festivals">
       <figure class="shot"><img src="assets/img/p02.webp" alt="File d'attente devant le stand Poulet Secret à Festineuch" width="1000" height="750" loading="lazy"><figcaption>Festineuch 2026 — Neuchâtel</figcaption></figure>
       <figure class="shot shot-sm"><img src="assets/img/p05.webp" alt="Le stand Poulet Secret au Summerside Festival" width="1000" height="750" loading="lazy"><figcaption>Summerside Festival 2026</figcaption></figure>
       <figure class="shot tall"><img src="assets/img/p03.webp" alt="Le stand Fried Chicken de Poulet Secret au Greenfield Festival" width="1000" height="750" loading="lazy"><figcaption>Grennfield Festival 2026</figcaption></figure>
@@ -332,7 +332,7 @@
         <div><dt>Accès</dt><dd>En plein centre-ville, à deux pas de la place Pury</dd></div>
         <div><dt>En ligne</dt><dd><a href="https://linktr.ee/poulet.secret" target="_blank" rel="noopener">linktr.ee/poulet.secret</a></dd></div>
       </dl>
-      <div class="ctas"><a class="btn btn-red" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Itinéraire</a><a class="btn btn-line" data-order hidden target="_blank" rel="noopener">Commander</a></div>
+      <div class="ctas"><a class="btn btn-red" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Itinéraire</a><a class="btn btn-line" data-order hidden>Commander</a></div>
       <figure class="visit-shot"><img src="assets/img/p00.webp" alt="La devanture de Poulet Secret, Grand-Rue 8, le soir" width="1600" height="1430" loading="lazy"></figure>
       <div class="map" data-map="https://www.google.com/maps?q=Grand-Rue+8,+2000+Neuch%C3%A2tel,+Suisse&amp;output=embed"><a class="map-open" href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener"><span>Grand-Rue 8, Neuchâtel</span><span class="map-go">Itinéraire</span></a></div>
     </div>
@@ -377,7 +377,7 @@
 </footer>
 
 <nav class="dock" aria-label="Accès rapide">
-  <p class="status" data-status data-ui><span class="dot" aria-hidden="true"></span><span class="status-txt">Heures d'ouverture</span></p>
+  <p class="status" data-status data-ui><span class="dot" aria-hidden="true"></span><span class="status-txt"><span class="st-state">Heures d'ouverture</span> <span class="st-next"></span></span></p>
   <a href="#menu">Le menu</a>
   <a href="https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6" target="_blank" rel="noopener">Itinéraire</a>
 </nav>
@@ -387,6 +387,6 @@
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="assets/main.js?v=9" defer></script>
+<script src="assets/main.js?v=10" defer></script>
 </body>
 </html>
