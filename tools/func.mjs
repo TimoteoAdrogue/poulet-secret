@@ -113,18 +113,36 @@ ok(await p.evaluate(() => !document.querySelector('.shots').hasAttribute('tabind
 p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 await p.goto(base + '#lieu', { waitUntil: 'load' }); await p.waitForTimeout(2500);
 const t = await near(p, '#lieu'); ok(Math.abs(t) < 4, `deep link #lieu lands at top (${t}px)`);
-// phone: the hero photo covers the screen through the dive (R2-4), the window clears the copy (R2-13), the reveal title
-// is not under the burger (R2-11)
+// phone: the window clears the copy (R2-13), the reveal title is not under the burger (R2-11)
 const m = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
 m.on('pageerror', e => errs.push(String(e)));
 await m.goto(base, { waitUntil: 'networkidle' }); await m.waitForTimeout(1200);
 ok(await m.evaluate(() => document.querySelector('.rim-g').getBoundingClientRect().bottom < document.querySelector('.hero-copy').firstElementChild.getBoundingClientRect().top), 'phone: the chicken clears the hero copy');
-const strip = [];
-for (const v of [1, 1.15, 1.3]) {
-  await go(m, await m.evaluate(v => window.__introY(v), v));
-  strip.push(await m.evaluate(() => Math.max(...['.hero-photo', '.hero-soft'].map(s => document.querySelector(s)).filter(e => +getComputedStyle(e).opacity > .01).map(e => { const r = e.getBoundingClientRect(); return Math.max(r.left, innerWidth - r.right); }))));
+// the dive (R6): the sharp photo only nears a little (it is never blown up past its pixels), and the wall goes only once
+// the window has opened past every edge, before step 01
+for (const [q, tag] of [[p, 'desktop'], [m, 'phone']]) {
+  await go(q, 0); await q.waitForTimeout(300);
+  const w0 = await q.evaluate(() => document.querySelector('.hero-photo').getBoundingClientRect().width);
+  let grow = 0, off = null, covered = -1;
+  for (let v = 0; v <= 1.2; v += .02) {
+    await q.evaluate(y => { window.lenis.scrollTo(y, { immediate: true, force: true }); ScrollTrigger.update(); }, await q.evaluate(v => window.__introY(v), v));
+    const st = await q.evaluate(() => {
+      const ph = document.querySelector('.hero-photo'), veilOn = getComputedStyle(document.querySelector('.hero-veil')).visibility !== 'hidden';
+      const path = document.getElementById('chk'), mx = document.querySelector('.hole-g').transform.baseVal.consolidate().matrix;
+      let cov = 0; // screen points the wall still covers (the hole's path is in tenths, upside down: index.src.html #chk)
+      for (let i = 0; i <= 32; i++) for (let j = 0; j <= 24; j++) {
+        const x = ((i / 32 * innerWidth - mx.e) / mx.a) / .1, y = (((j / 24 * innerHeight - mx.f) / mx.d) - 2200) / -.1;
+        if (!path.isPointInFill(new DOMPoint(x, y))) cov++;
+      }
+      return { w: +getComputedStyle(ph).opacity > .01 && getComputedStyle(ph).visibility !== 'hidden' ? ph.getBoundingClientRect().width : 0, veilOn, cov };
+    });
+    grow = Math.max(grow, st.w / w0);
+    if (st.veilOn) covered = st.cov; else if (off === null) off = { v, covered };
+  }
+  ok(grow > 1 && grow <= 1.08, `${tag}: the sharp hero photo nears at most 8% (${grow.toFixed(3)})`);
+  ok(off && off.covered === 0, `${tag}: the wall goes only once the window covers the screen (${off && off.covered} points left)`);
+  ok(off && await q.evaluate(v => window.__introY(v), off.v) < await buildY(q, .7), `${tag}: the wall is gone before step 01`);
 }
-ok(strip.every(x => x <= 0.5), 'phone: hero photo covers both edges through the dive ' + strip.map(Math.round));
 await go(m, await buildY(m, 8.4));
 ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingClientRect().top >= document.querySelector('.build-photo').getBoundingClientRect().bottom - 2), 'phone: the reveal title is clear of the burger');
 // phone: the cheddar's stream comes in from the top edge, it never starts in mid-air (R4-8): the canvas's top screen rows

@@ -7,7 +7,7 @@ word for word, from their site, their TV menu PDF and their opening-hours story 
 
 - `docs/` is the published site (GitHub Pages serves this folder). Edit `docs/index.src.html`, then `python3 tools/build.py`
   writes `docs/index.html` (it inlines the 100 KB traced logo path from `tools/chicken-path.d`).
-- `docs/assets/main.js`: hero dive through the logo onto one piece of chicken, which hands over to the 3D build's fillet;
+- `docs/assets/main.js`: hero dive: the logo is a window that opens onto the 3D build's kitchen (the photo in it defocuses);
   the 7 steps, menu tabs and "Menu" prices, live opening status. `docs/assets/burger3d.js` (three.js) renders the
   Cheesy Bacon from the layers `tools/layers/build.py` makes (it prints the final view's difference from the photo).
   `ORDER_URL` at the top re-enables every "Commander" button once the client gives a working ordering link; `CLOSED`

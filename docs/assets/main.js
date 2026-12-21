@@ -199,56 +199,50 @@
   // (and at the first sign of scrolling: on a slow link every second counts, R3-7)
   for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => load3d(), { once: true, passive: true });
 
-  /* HERO: the logo is a window onto fried chicken on black. Scrolling dollies in, in one move, onto one piece; then a
-     focus pull (blurred twin + darkening) and the burger's own fillet (burger3d.js) takes that piece's place */
-  const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), copy = $('.hero-copy'), cue = $('.scroll-cue');
+  /* HERO: the logo is a window in a black wall, with fried chicken hanging in it. Scrolling walks up to the window: the
+     chicken goes out of focus and dissolves, the kitchen behind it (the build, burger3d.js) comes sharp, and the window
+     opens past the screen's edges, steering onto the fillet. The photo is never pushed past its own pixels */
+  const holeG = $('.hole-g'), rimG = $('.rim-g'), veil = $('.hero-veil'), photo = $('.hero-photo'), soft = $('.hero-soft'), copy = $('.hero-copy'), cue = $('.scroll-cue');
   const build = $('.build'), mstage = $('.making-stage'), still = $('.build-still');
-  const F = { x: 846, y: 1186 }, S_MAX = 12;
-  const HP = { x: .34, y: .775 }; // the hero piece in hero-fried.webp (normalised): its craggy top
+  const F = { x: 846, y: 1186 }, S_MAX = 12; // (the pole: a point deep in the chicken's body, so the window opens all round it)
   let G = {};
   function heroGeo() {
     // the resting frame (inline script in the page): window size and place, and the photo's scale behind it
-    const { vw, vh, m, h0, k, w0, cx, top, D, k0, py } = window.__heroRest();
-    // the photo at cover (object-position 51% 100%), and the hero piece on it
-    const ox = (vw - D) * .51, oy = vh - D, bx = ox + HP.x * D, by = oy + HP.y * D;
-    // where the build's camera looks when it starts (the photo frame's centre): the push ends there, in the crust
+    const { vw, vh, m, h0, k, w0, cx, top, k0, py } = window.__heroRest();
+    // where the build's camera looks (the photo frame's centre, the fillet): the window opens onto it
     build.style.scale = '';
     const st = mstage.getBoundingClientRect(), r = bphoto.getBoundingClientRect();
     const dest = { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height / 2 };
-    // the end scale keeps the photo covering the screen with the piece on that spot
-    // (the push stops at the 2000 px source's own scale where cover allows: past it the photo went soft at 1440, R4-15)
-    const sc1 = 1.02 * Math.max(Math.min(1.5, 2000 / D / 1.02), dest.x / (bx - ox), (vw - dest.x) / (ox + D - bx), dest.y / (by - oy), (vh - dest.y) / (oy + D - by));
-    G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 - py },
-      k0, b: { x: bx, y: by }, dest, sc1,
+    G = { vw, vh, m, k, k0, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - vw / 2, y: top + h0 / 2 - vh / 2 - py }, dest,
       // phones: how far the burger steps back for the reveal, so its base (86% of the box) clears the reveal's title
       rs: clamp((reveal.offsetTop - build.offsetTop - 14) / (.86 * build.offsetHeight), .55, .8) };
   }
-  // p: the dive (0-1), h: the hand-off (0-1); one transform for the photo and its blurred twin
-  function heroAt(p, h) {
-    const z = eio(seg(p, .04, .9)), s = Math.exp(Math.log(S_MAX) * z), c = eio(seg(p, .2, .86));
-    const fx = lerp(G.fs0.x, G.vw / 2, c), fy = lerp(G.fs0.y, G.vh / 2, c), a = G.k * s;
+  // p: the dive (0-1)
+  function heroAt(p) {
+    // the window grows as one walking up to it would see it (size goes as 1 / distance: slow, then quicker), and its pole
+    // steers onto the fillet
+    const t = Math.pow(seg(p, 0, .9), 1.3), s = 1 / (1 - (1 - 1 / S_MAX) * t), c = eio(seg(p, .05, .62));
+    const fx = lerp(G.fs0.x, G.dest.x, c), fy = lerp(G.fs0.y, G.dest.y, c), a = G.k * s;
     const m = `matrix(${a} 0 0 ${a} ${fx - a * F.x} ${fy - a * F.y})`;
     holeG.setAttribute('transform', m);
     rimG.setAttribute('transform', m);
-    // the rim stays lit while its outline is on screen
+    // the rim stays lit while the outline is near; once the window is past every edge the wall is gone
     rimG.style.opacity = 1 - seg(s, 2, 3.6);
     rimG.style.visibility = s > 3.6 ? 'hidden' : '';
-    // the dolly: one continuous curve, no plateau, carrying the hero piece to where the fillet will be
-    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.3, eio(seg(h, 0, .55))); // (the build's camera starts on the whole fillet now: a shorter push, R4-2)
-    const d = eio(seg(p, .2, 1));
-    let tx = lerp(G.pc.x, G.dest.x - G.vw / 2 - sc * (G.b.x - G.vw / 2), d), ty = lerp(G.pc.y, G.dest.y - G.vh / 2 - sc * (G.b.y - G.vh / 2), d);
-    // once the window is wider than the photo's margin, the photo always covers the screen: no edge ever shows
-    const cov = seg(s, 1.4, 2.4), fit = (t, o, size, v) => { const lo = v / 2 - sc * (o + size - v / 2), hi = -v / 2 - sc * (o - v / 2); return sc * size < v ? t : lerp(t, clamp(t, lo, hi), cov); };
-    tx = fit(tx, G.ox, G.D, G.vw); ty = fit(ty, G.oy, G.D, G.vh);
-    photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`;
-    // the rack focus: the push goes soft, and under it the build's camera is already in the fillet's crust, close enough to
-    // be soft too; it pulls back through step 01 and the crust comes sharp (burger3d.js)
-    soft.style.opacity = seg(h, 0, .4) * (1 - seg(h, .56, .66)); // (out only once the build is mostly in: no dip in the light, R3-8)
-    photo.style.opacity = 1 - seg(h, .36, .42); // under the soft twin by then
-    const bin = seg(h, .45, .6);
+    veil.style.visibility = p >= .9 ? 'hidden' : '';
+    // the fried chicken hangs in the window and travels with it: while it is sharp it nears only a little (never past
+    // cover: the 2000 px source holds), once it is soft it grows with the window, so it always fills it
+    const r = lerp(lerp(1, 1.06, eio(seg(p, 0, .25))), s, eio(seg(p, .2, .4)));
+    const tx = fx - G.vw / 2 + r * (G.vw / 2 + G.pc.x - G.fs0.x), ty = fy - G.vh / 2 + r * (G.vh / 2 + G.pc.y - G.fs0.y);
+    photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${G.k0 * r})`;
+    // the rack focus: the chicken goes soft (its blurred twin), the kitchen comes through it, blurred, then sharp (introAt)
+    const bin = seg(p, .2, .38);
+    soft.style.opacity = seg(p, .1, .24);
+    photo.style.opacity = 1 - seg(p, .2, .26); // (under the soft twin by then)
+    photo.style.visibility = soft.style.visibility = bin >= 1 ? 'hidden' : '';
     mstage.style.setProperty('--in', bin.toFixed(3));
     build.style.opacity = bin;
-    const o = seg(p, 0, .22);
+    const o = seg(p, 0, .2);
     copy.style.opacity = 1 - o;
     copy.style.translate = `${-60 * eout(o)}px 0`;
     // what has faded out is gone: no click, no focus on the hero's links behind the build
@@ -286,18 +280,18 @@
   }
   makingAt(0);
 
-  /* one pin for both scenes, in screen heights: the dive 0-1.3, the hand-off 1.2-1.65, the build from 1.45 */
-  const DIVE = 1.3, HAND = [1.2, 1.65], BUILD = 1.45, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
+  /* one pin for both scenes, in screen heights: the dive 0-1.1, the build from .75 (its camera starts moving as the window
+     clears, and step 01 comes in at 1.2, once the wall is gone) */
+  const DIVE = 1.1, BUILD = .75, UNIT = .62, TOTAL = BUILD + UNITS * UNIT;
+  const FOCUS = [.28, .56]; // the dive's span over which the kitchen comes sharp
   function introAt(v) {
-    const h = seg(v, ...HAND), u = clamp((v - BUILD) / UNIT, 0, UNITS);
-    if (v > .02) { load3d(); if (!photo.sizes.includes('140')) photo.sizes = 'max(140vw, 140svh)'; } // (the dive asks for the 2000 px photo once: R4-15)
-    heroAt(seg(v, 0, DIVE), h);
+    const p = seg(v, 0, DIVE), u = clamp((v - BUILD) / UNIT, 0, UNITS);
+    if (v > .02) load3d();
+    heroAt(p);
     makingAt(u);
-    // the rack focus: the build comes sharp over the hand-off, and starts in the hero photo's gold (its crumb), then warms
-    // to the fillet's own colour over the first half unit (R3-8)
-    const f = 14 * (1 - seg(h, .55, .95)), g = 1 - seg(u, 0, .5);
-    const fl = (f > .2 ? `blur(${f.toFixed(1)}px) ` : '') + (g > .01 ? `brightness(${(1 + .52 * g).toFixed(3)}) saturate(${(1 - .2 * g).toFixed(3)})` : ''); // (no hue shift: it turned crumbs lime, R4-2)
-    for (const el of [mstage.querySelector('.build-3d'), still]) if (el) el.style.filter = h > .45 ? fl : '';
+    // the kitchen through the window starts out of focus and comes sharp as the window opens
+    const f = 12 * (1 - eio(seg(p, ...FOCUS)));
+    for (const el of [mstage.querySelector('.build-3d'), still]) if (el) el.style.filter = f > .2 ? `blur(${f.toFixed(1)}px)` : '';
     // the canvas mask (a floor of .62 under the step copy) comes in with the first step only: no murky right half on the
     // hand-off, where there is no copy to read (R3-19)
     mstage.style.setProperty('--mk', (1 - .38 * seg(u, .55, .8)).toFixed(3));

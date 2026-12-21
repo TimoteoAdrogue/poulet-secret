@@ -7,7 +7,7 @@ with Firefox(1440, 900) as ff:
     ff.go('http://127.0.0.1:8766/')
     time.sleep(2.5)
     print('motion', ff.js("return document.documentElement.className"), 'errors', ff.js("return window.__errs || []"))
-    for name, y in (('hero', 0), ('dive', 0.75), ('build', 1.45 + 6.7 * .62), ('reveal', 1.45 + 8.8 * .62)):
+    for name, y in (('hero', 0), ('dive', 0.45), ('build', .75 + 6.7 * .62), ('reveal', .75 + 8.8 * .62)):
         ff.js(f"window.lenis.scrollTo(innerHeight*{y}, {{immediate:true, force:true}}); return 1")
         time.sleep(1.2)
         ff.shot(f'{out}/ff-{name}.png')

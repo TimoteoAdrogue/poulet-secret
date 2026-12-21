@@ -63,8 +63,7 @@ b { font-weight: 700; }
 /* ------------------------------------------------------------- hero */
 .hero-stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--ink); }
 .hero-photo, .hero-soft { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 51% 100%; transform-origin: 50% 50%; will-change: transform; }
-/* the hand-off into the build: the push ends in a defocused crust, the fillet's own (tools/layers/eye.py) */
-/* the focus pull into the build: a blurred twin and a darkening, both on opacity only (cheap everywhere) */
+/* the focus pull into the build: a blurred twin, on opacity only (cheap everywhere) */
 .hero-soft { opacity: 0; pointer-events: none; }
 /* load: the photo paints over its blurred placeholder; the copy rises in once the typeface is ready */
 .hero-photo { background: url(data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAACQBQCdASoYABgAPtFUpk4oJCOiMBgIAQAaCWQAuy9RlJYGBqrgW/co37ntYS0kz15G0gtYAAD+9oZhD3goJ+1kMgfg8d99UXzRT+b5gcZvEV602kUTZRGJ+DfMSrzn/HwFlerK61/W7lc8CBkj5zvk4uF8gHTVsnjCFCT8SUU6igQtMZIdMuuiI+Rn0Uz147Gnpth2o7DbT0RuQGjkYiuGBZdvmeWZqpUgAA==) 51% 100% / cover; }
@@ -89,6 +88,9 @@ b { font-weight: 700; }
 .motion .intro-pin > section { position: absolute; inset: 0; }
 /* the build stage lies over the hero during the dive: only its own controls take the pointer */
 .motion .making { z-index: 3; background: none; pointer-events: none; }
+/* and the veil lies over the build: the chicken is a window onto the kitchen, the fried chicken only hangs in it (main.js heroAt) */
+.motion .hero-veil { z-index: 4; pointer-events: none; }
+.motion :is(.hero-copy, .scroll-cue) { z-index: 5; }
 .motion .making :is(a, button) { pointer-events: auto; }
 
 /* ------------------------------------------------------------- making: the dark studio, static by default, staged when .motion */
