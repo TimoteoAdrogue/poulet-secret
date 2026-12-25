@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Poulet Secret — redesign audit</title>
+<title>Poulet Secret — ce que change la refonte</title>
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <style>
 @font-face { font-family: "Mona Sans"; src: url(assets/fonts/MonaSans-latin.woff2) format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
@@ -36,95 +36,59 @@ h2 { font-size: clamp(32px, 4vw, 52px); margin: 64px 0 8px; color: var(--red); }
 </head>
 <body>
 <div class="wrap">
-  <h1>Poulet Secret <span>audit</span></h1>
-  <p class="lead">I went through <a href="https://pouletsecret.ch/">pouletsecret.ch</a> on 3 November 2026 and listed every flaw I found. Each one has the options I weighed and the one I used (✓) in the <a href="./">redesign</a>. I worked in your priority order: hero first, then motion, then how each section hands over to the next. All text is the client's own, word for word, from their site, their TV menu PDF and their opening-hours story on Linktree. Not a word is changed, not even the one typo: it is flagged below.</p>
-  <p class="meta">Live site: one HTML file of 1.5 MB on Netlify. Photos used: their own (shop, festivals, Cheesy Bacon, menu boards, frames of their reel), plus three stand-ins until their own shots arrive: two free Unsplash photos (the hero's fried chicken; the build's eye-level fillet, buns and pickles) and frames of one Pexels clip (the cook's gloved hand). Logo traced to vector. AI images: none. Updated 21 December 2026, after four review rounds: this page describes the redesign as it now stands.</p>
+  <h1>Poulet Secret <span>avant / après</span></h1>
+  <p class="lead">J'ai comparé <a href="https://pouletsecret.ch/">pouletsecret.ch</a>, tel qu'il était en ligne le 25 décembre 2026, avec la <a href="./">refonte</a>. Votre nouveau site a déjà de bonnes bases : horaires en direct, trois langues, vrais avis, compte à rebours. Voici ce qui peut encore vous amener des commandes.</p>
+  <p class="meta">Textes, prix et photos : les vôtres, repris de votre site et de votre carte. Aucune image générée par IA. Cette version de travail est invisible pour Google.</p>
 
-  <h2>1 · The hero</h2>
-  <div class="flaw"><span class="n">01</span><h3>Two headlines fight, and there is no H1</h3>
-    <p class="ev">The tagline is set at 32 px in gold neon, right on top of the shop's own lit "FRIED CHICKEN" sign in the photo, so neither one reads. The page has no &lt;h1&gt;.</p>
-    <ol><li data-k="A">Crop the photo so the sign clears the text</li><li data-k="B">Darken the photo and enlarge the tagline</li><li class="pick">Separate them: the photo goes inside the logo, and "The Best fried chicken in Suisse" becomes the H1 at ~8 vw beside it, with "fried" outlined and "chicken" in brand red</li></ol></div>
-  <div class="flaw"><span class="n">02</span><h3>First frame shows neither the brand nor the food</h3>
-    <p class="ev">The hero is a dark night shot, 1600 px wide, stretched edge to edge. The logo is a 38 px icon in the nav.</p>
-    <ol><li data-k="A">Cheesy Bacon photo full-bleed (only 900 px: soft on big screens)</li><li data-k="B">New photo shoot (best, but slow)</li><li class="pick">The red chicken silhouette becomes a window onto a close-up of crispy fried chicken, outlined in red neon like their sign, so brand and food both land in the first second. The stencil lettering is filled in: enlarged to hero size, its rough edges read as horror. The photo is a free Unsplash stand-in; swap in the client's own close-up (B) for launch</li></ol></div>
-  <div class="flaw"><span class="n">03</span><h3>The hero doesn't move and leads nowhere</h3>
-    <p class="ev">The only motion is a looping neon flicker.</p>
-    <ol><li data-k="A">Video background</li><li data-k="B">Parallax photo</li><li class="pick">Scrolling walks you in through the chicken: the camera dives through the logo, in one move, onto one piece of fried chicken. Its crust goes soft, then comes back sharp as the fillet of their burger, which the next scene builds. No cut anywhere</li></ol></div>
+  <h2>1 · Ce que voit le client en arrivant</h2>
+  <div class="flaw"><span class="n">01</span><h3>Le premier écran ne montre pas à manger</h3>
+    <p class="ev">Aujourd'hui : la devanture de nuit et le nom. Il faut descendre pour voir un plat.</p>
+    <ol><li class="pick">Vos propres wings remplissent la silhouette de votre logo, à côté de « The Best fried chicken in Suisse ». Commander, Le menu et Itinéraire sont dessous, sans défiler.</li></ol></div>
+  <div class="flaw"><span class="n">02</span><h3>Vos burgers, ouverts sous les yeux du client</h3>
+    <p class="ev">Aujourd'hui : L'Original, le MCB, le BBQ et le BCB ne sont que sur la page carte.</p>
+    <ol><li class="pick">En défilant, on entre dans le logo et vos cinq burgers s'ouvrent l'un après l'autre, chaque ingrédient nommé, le prix et Commander à côté. Ce sont vos photos, découpées couche par couche : ni 3D, ni image générée.</li></ol></div>
+  <div class="flaw"><span class="n">03</span><h3>Le Secret du mois a sa scène, et sait s'arrêter</h3>
+    <p class="ev">La Raclette se termine le 31 décembre à minuit.</p>
+    <ol><li class="pick">Plein écran, compte à rebours, prix seul et en menu. À minuit, la section et sa ligne dans la carte disparaissent toutes seules. Le prochain secret se change à un seul endroit.</li></ol></div>
 
-  <h2>2 · Motion and transitions</h2>
-  <div class="flaw"><span class="n">04</span><h3>Nothing shows how the food is made</h3>
-    <p class="ev">"Fait maison" is just a label.</p>
-    <ol><li data-k="A">AI video of frying (tried: free plans watermark the output, and AI food fails the "you can tell" test)</li><li data-k="B">Stock footage (not their food)</li><li class="pick">Their Secret du mois gets built step by step as you scroll, in 3D, from their own photos: their Cheesy Bacon shot cut into its layers, on their own tray paper, in front of the shop's poster wall (both from their reel). 01 poulet frit, with "Option gluten free" · 02 pain brioché, set down by a cook's gloved hand · 03 sauce Poulet Secret ("C'est un secret, demande pas", with the words blacked out) · 04 bacon croustillant · 05 cornichons · 06 Melty Cheddar, poured from above as their reel films it · 07 éclats de bacon. One camera rises from eye level to where their photographer stood, so the build ends exactly on their real photo. The steps are their ingredient list, word for word, and a 01–07 rail jumps to any of them. On a slow connection, a still frame of the build holds the stage until the 3D is ready</li></ol></div>
-  <div class="flaw"><span class="n">05</span><h3>Sections are stacked boxes with 1 px borders</h3>
-    <p class="ev">There are no transitions. The only motion is a slider that auto-advances every 4 s.</p>
-    <ol><li data-k="A">Fade-ins on scroll</li><li data-k="B">Generic parallax</li><li class="pick">Every section slides over the one before, which lags behind and dims. All of it is tied to the scroll, so it never jumps and works in reverse. Headings and rows rise in as they arrive. Each handover borrows a real Poulet Secret object: the hero's fried chicken turns into the burger's fillet, the checkered liner divides sections, the menu screen lights up line by line like their TVs, the festival photos scroll sideways with a ticker of festival names, and the shop neon lights only when the shop is open</li></ol></div>
-  <div class="flaw"><span class="n">05b</span><h3>Every click should feel as smooth as the scroll</h3>
-    <p class="ev">On the old site, anchor links jump instantly and the slider snaps.</p>
-    <ol><li class="pick">Short moves glide, with a duration that follows the distance. Long jumps (for example from the hero to the menu) pass behind a red curtain with the chicken instead of fast-forwarding through the animation, and the top bar stays visible after the jump. On the menu, a red pill slides between tabs, the board eases to its new height while rows come in one by one, and the "Seul / En menu" switch rolls each price to its menu price without moving the layout. Photos and the map fade in as they load</li></ol></div>
+  <h2>2 · Commander et venir</h2>
+  <div class="flaw"><span class="n">04</span><h3>La carte est une deuxième page, plus lourde que la première</h3>
+    <p class="ev">1,48 Mo à charger en plus, avec 31 images collées dans le fichier.</p>
+    <ol><li class="pick">Toute la carte est sur la même page : 31 plats en 8 onglets, la photo suit le plat, « En menu » recalcule chaque prix, « Allergènes » les affiche plat par plat.</li></ol></div>
+  <div class="flaw"><span class="n">05</span><h3>Ouvert ou fermé : aussi les jours fériés</h3>
+    <p class="ev">Aujourd'hui, l'indicateur suit les horaires de la semaine. Je n'ai trouvé aucun réglage pour les jours de fermeture dans le code.</p>
+    <ol><li class="pick">Une liste de dates suffit : l'indicateur affiche « Fermé » et annonce le prochain jour d'ouverture, en haut de page, en bas du téléphone et sur l'enseigne.</li></ol></div>
+  <div class="flaw"><span class="n">06</span><h3>Vos avis, un par un</h3>
+    <p class="ev">Six vrais avis Google sur votre page d'accueil.</p>
+    <ol><li class="pick">Les mêmes, mot pour mot, en très grand. On passe de l'un à l'autre par le prénom, et le lien pour laisser un avis est à côté.</li></ol></div>
 
-  <h2>3 · What the visitor came for</h2>
-  <div class="flaw"><span class="n">06</span><h3>The main button is dead</h3>
-    <p class="ev">"Commander" appears 3 times and is the primary CTA. On Tue 3 Nov at 16:13 it opened a Lightspeed "page not found", and it isn't on their Linktree either.</p>
-    <ol><li data-k="A">Keep it as is</li><li data-k="B">Delete it</li><li class="pick">One <code>ORDER_URL</code> setting. The buttons stay hidden until a working link is pasted there, and "Le menu" + "Itinéraire" become the primary actions. To confirm with the client</li></ol></div>
-  <div class="flaw"><span class="n">07</span><h3>Opening hours appear nowhere on the site</h3>
-    <p class="ev">They're only in a PDF behind Linktree.</p>
-    <ol><li data-k="A">A table in the footer</li><li class="pick">Live status from their hours (Europe/Zurich time): "Ouvert · jusqu'à 14:00" or "Fermé · ouvre à 18:00", shown in the nav, in the phone dock and as a neon sign that only lights when open. Full table with today marked, also sent to Google as structured data. Closing days are one setting: list the dates and the status skips them ("Fermé · ouvre dimanche à 11:30")</li></ol></div>
-  <div class="flaw"><span class="n">08</span><h3>The menu shows 4 dishes out of about 35</h3>
-    <p class="ev">The TV menu PDF has wings 3/5/12/24, five burgers, Legends, Kids, sides, five sauces, drinks and the brookie.</p>
-    <ol><li data-k="A">Link the PDF</li><li data-k="B">Embed an image of the board</li><li class="pick">The full menu in HTML, the 8 boards as tabs (keyboard-accessible), plus a "Menu" switch that adds +5.50 / +8.50 exactly where the PDF says. The 3 Stars keep their own section</li></ol></div>
-  <div class="flaw"><span class="n">09</span><h3>Their headline promise is buried</h3>
-    <p class="ev">"GLUTEN FREE FRIED CHICKEN" is the first line of their Linktree bio. On the site it's a "GF" in a stats band.</p>
-    <ol><li class="pick">"Option gluten free" in the hero and on the fried-chicken step</li></ol></div>
-  <div class="flaw"><span class="n">10</span><h3>Copy slips</h3>
-    <p class="ev">"GRENNFIELD FESTIVAL 2026". The Paléo and Albanifest photos aren't in the festival list. "L'an dernier" will go out of date.</p>
-    <ol><li class="pick">All kept verbatim, the typo included, and flagged below for them to decide</li></ol></div>
-  <div class="flaw"><span class="n">11</span><h3>The contact form only opens a mail app</h3>
-    <p class="ev">It uses <code>mailto:</code>, which does nothing on a phone with no mail app set up.</p>
-    <ol><li data-k="A">Formspree</li><li data-k="B">Netlify Forms (their current host, free tier, one attribute)</li><li class="pick">For this staging copy: keep it and show info@pouletsecret.ch as a big link. On their domain: B</li></ol></div>
-  <div class="flaw"><span class="n">12</span><h3>Staff tools are linked in the public footer</h3>
-    <p class="ev">"Operations Center" and "Finance Center" are shown to every visitor, and both pages answer publicly.</p>
-    <ol><li class="pick">Removed from the public site. Recommend putting them behind a login or an unlinked URL</li></ol></div>
-
-  <h2>4 · Speed, search, sharing</h2>
-  <div class="flaw"><span class="n">13</span><h3>The whole site is one 1.5 MB file</h3>
-    <p class="ev">The 10 photos are inlined as base64 (98% of the bytes) and the logo is embedded twice. Nothing is cached separately and nothing lazy-loads. 1.14 MB transferred before anything shows.</p>
-    <ol><li class="pick">Separate WebP files, lazy below the fold, logo as vector, and the hero photo preloaded at the size the screen needs, fetched once: about 355 KB gzipped for the first view on a laptop (410 KB on a retina screen), 365 KB on a phone. The 3D build (about 1.3 MB) loads after that, while the hero is on screen, and every later visit is cached</li></ol></div>
-  <div class="flaw"><span class="n">14</span><h3>Invisible to Google and to shares</h3>
-    <p class="ev">No meta description, no share image, no favicon, no structured data, and robots.txt returns a 404.</p>
-    <ol><li class="pick">All added: Restaurant schema with address, hours and socials, a share image, icons. This staging copy is set to noindex on purpose</li></ol></div>
-
-  <h2>5 · Phones and accessibility</h2>
-  <div class="flaw"><span class="n">15</span><h3>Phones get no navigation at all</h3>
-    <p class="ev">Below 720 px the nav links disappear and nothing replaces them.</p>
-    <ol><li data-k="A">Hamburger menu</li><li class="pick">A bottom dock within thumb reach: live status, Le menu, Itinéraire</li></ol></div>
-  <div class="flaw"><span class="n">16</span><h3>The slider moves on its own</h3>
-    <p class="ev">It advances every 4 s with no pause, and the slides are background images with no alt text.</p>
-    <ol><li class="pick">You drive the gallery: it scrolls sideways on desktop and swipes on phones, using real images with alt text</li></ol></div>
-  <div class="flaw"><span class="n">17</span><h3>Reduced-motion users</h3>
-    <ol><li class="pick">With reduced motion on, the page drops all scroll effects and shows a complete static layout: the photo, every step, the full menu</li></ol></div>
-  <div class="flaw"><span class="n">17b</span><h3>Keyboard, contrast and small phones</h3>
-    <ol><li class="pick">Checked with axe and an HTML validator. A skip link, one H1, then H2s in order. Every control works from the keyboard: the 01–07 step rail, the menu tabs (with the arrow keys) and, on phones, the festival photos. Text passes WCAG AA contrast; the unlit "Fermé" sign is an outline at about 5:1. The phone dock fits from 360 px wide, the most common Android width</li></ol></div>
-
-  <h2>6 · Look</h2>
-  <div class="flaw"><span class="n">18</span><h3>The colours aren't theirs</h3>
-    <p class="ev">The site is brown with gold neon. Their logo, menu screens and packaging are red, white, charcoal and a red/white checker.</p>
-    <ol><li class="pick">Their own colours: fryer black, logo red, charcoal from the menu screens, white tray paper with its checkered liner</li></ol></div>
-  <div class="flaw"><span class="n">19</span><h3>It reads as a template</h3>
-    <p class="ev">Anton + Work Sans + Space Mono labels, centred headings, bordered cards.</p>
-    <ol><li class="pick">Mona Sans Black, condensed (close to their menu-screen lettering), outlined/solid word pairs, no cards: lines and colour fields</li></ol></div>
+  <h2>3 · Google et vitesse</h2>
+  <div class="flaw"><span class="n">07</span><h3>Trois langues, une seule adresse</h3>
+    <p class="ev">L'allemand et l'anglais n'existent que dans le navigateur, sous la même adresse. Rien n'indique à Google qu'ils existent.</p>
+    <ol><li class="pick">De vraies pages /de/ et /en/, reliées entre elles. On change de langue sans perdre sa place dans la page.</li></ol></div>
+  <div class="flaw"><span class="n">08</span><h3>Google ne reçoit ni la carte, ni les horaires</h3>
+    <p class="ev">La page d'accueil n'a pas de description, pas d'image de partage et pas de données structurées. robots.txt et sitemap.xml répondent « introuvable ».</p>
+    <ol><li class="pick">Description, image de partage, et une fiche restaurant lisible par Google : adresse, horaires, 31 plats avec leur prix.</li></ol></div>
+  <div class="flaw"><span class="n">09</span><h3>Environ 1,4 Mo avant de voir la page</h3>
+    <p class="ev">1,18 Mo rien que pour le fichier d'accueil, même compressé : les images sont écrites dedans (94 % du fichier), donc rien n'est réutilisé d'une page à l'autre.</p>
+    <ol><li class="pick">Environ 0,6 Mo pour le premier écran sur ordinateur, 0,45 Mo sur téléphone. Les burgers arrivent juste après.</li></ol></div>
+  <div class="flaw"><span class="n">10</span><h3>Un lien interne dans le pied de page public</h3>
+    <p class="ev">« The Office » (office.pouletsecret.ch) est visible par tous les visiteurs.</p>
+    <ol><li class="pick">Retiré du site public. Je n'ai pas ouvert ce lien ; vérifiez qu'il demande bien un mot de passe.</li></ol></div>
 
   <div class="confirm">
-    <h2>To confirm with the client</h2>
+    <h2>À confirmer avec vous</h2>
     <ol>
-      <li>Is online ordering still live? If yes, send the working link and every "Commander" button comes back (one setting).</li>
-      <li>Original, full-size photo files, especially the shop at night and the Cheesy Bacon. The site files are compressed to 900–1600 px.</li>
-      <li>"N°1 fried chicken des festivals" and "5 ans": kept as they wrote them. Fine to keep as public claims?</li>
-      <li>"L'an dernier, nous avons ouvert…": give the opening year so the sentence doesn't go out of date (written in 2026, it turns wrong on 1 January 2027).</li>
-      <li>The Secret du mois changes monthly, and the Cheesy Bacon's month is over: the build shows it without a price. A new edition means cutting its photo into layers again, or moving the build to a Star burger that stays on the menu.</li>
-      <li>Three stand-ins until their own shots arrive: a close-up of their fried chicken for the hero, eye-level photos of a fillet, buns and pickles for the build, and a few seconds of a cook's gloved hand setting down a bun.</li>
-      <li>Photos of the Spicy and the Tenders. Until then their rows in the Stars are text, and the Bites photo heads the section.</li>
-      <li>Captions: "Grennfield Festival 2026" is kept as written (Greenfield?), and the Paléo and Albanifest photos show festivals their text doesn't list. Fix the caption and add the two?</li>
-      <li>Closing days (Christmas, New Year, festival weekends): send the dates and the live status shows "Fermé" on them. The same dates belong in their Google Business Profile, as special hours.</li>
+      <li><b>« Poulet frais suisse »</b> : votre carte indique « Poulet origine SUISSE, Autriche, Slovénie, Belgique ». Les deux ne vont pas ensemble. La refonte affiche l'origine et n'a pas repris le slogan.</li>
+      <li><b>Raclette</b> : c'est le seul burger sans allergènes sur votre carte. Lesquels ?</li>
+      <li><b>MCB</b> : la photo montre de la tomate, la description n'en parle pas.</li>
+      <li><b>Jours de fermeture</b> : envoyez les dates (Nouvel An, festivals). Les mêmes sont à mettre sur votre fiche Google.</li>
+      <li><b>Prochain Secret du mois</b> : nom, prix, photo, date de fin. Sans lui, la section disparaît le 1<sup>er</sup> janvier.</li>
+      <li><b>Phrase d'accueil</b> (« Né dans les festivals suisses… ») : elle vient de votre site de novembre et n'est plus sur l'actuel. Sa version allemande et anglaise est de moi, à relire.</li>
+      <li><b>« L'an dernier, nous avons ouvert… »</b> : la phrase devient fausse le 1<sup>er</sup> janvier. Quelle année mettre ?</li>
+      <li><b>« N°1 » et « 5 ans »</b> : ce sont vos chiffres, repris tels quels. Toujours d'accord pour les afficher ?</li>
+      <li><b>Photos d'origine</b> : celles du site sont compressées. Les fichiers complets rendraient chaque burger plus net sur grand écran.</li>
+      <li><b>Formulaire de contact</b> : comme aujourd'hui, il ouvre la messagerie du visiteur. Sur votre domaine, il peut envoyer directement.</li>
     </ol>
   </div>
 </div>

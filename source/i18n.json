@@ -1,0 +1,630 @@
+{
+ "client": {
+  "Poulet frais suisse": [
+   "Frisches Schweizer Poulet",
+   "Fresh Swiss chicken"
+  ],
+  "100% poulet sans gluten": [
+   "100% glutenfreies Poulet",
+   "100% gluten-free chicken"
+  ],
+  "Bienvenue, les gars !": [
+   "Hey Bro, willkommen!",
+   "Hey, bro! Welcome"
+  ],
+  "Aller au contenu": [
+   "Zum Inhalt springen",
+   "Skip to content"
+  ],
+  "Horaires": [
+   "Öffnungszeiten",
+   "Opening hours"
+  ],
+  "Fermé": [
+   "Geschlossen",
+   "Closed"
+  ],
+  "Lundi": [
+   "Montag",
+   "Monday"
+  ],
+  "Mardi": [
+   "Dienstag",
+   "Tuesday"
+  ],
+  "Mercredi": [
+   "Mittwoch",
+   "Wednesday"
+  ],
+  "Jeudi": [
+   "Donnerstag",
+   "Thursday"
+  ],
+  "Vendredi": [
+   "Freitag",
+   "Friday"
+  ],
+  "Samedi": [
+   "Samstag",
+   "Saturday"
+  ],
+  "Dimanche": [
+   "Sonntag",
+   "Sunday"
+  ],
+  "Poulet sans gluten": [
+   "Glutenfreies Poulet",
+   "Gluten-free chicken"
+  ],
+  "En ligne": [
+   "Online",
+   "Online"
+  ],
+  "Message": [
+   "Nachricht",
+   "Message"
+  ],
+  "Avis de nos clients": [
+   "Stimmen unserer Gäste",
+   "What our guests say"
+  ],
+  "Ils en parlent mieux que nous": [
+   "Sie sagen es besser als wir",
+   "They say it better than we do"
+  ],
+  "Laisser un avis": [
+   "Bewertung abgeben",
+   "Leave a review"
+  ],
+  "L'histoire": [
+   "Unsere Geschichte",
+   "Our story"
+  ],
+  "Le menu": [
+   "Menü",
+   "Menu"
+  ],
+  "Où nous trouver": [
+   "So finden Sie uns",
+   "Find us"
+  ],
+  "Commander": [
+   "Bestellen",
+   "Order"
+  ],
+  "Itinéraire": [
+   "Route",
+   "Directions"
+  ],
+  "Fait maison": [
+   "Hausgemacht",
+   "Homemade"
+  ],
+  "5 ans": [
+   "5 Jahre",
+   "5 years"
+  ],
+  "Dans les festivals suisses": [
+   "An Schweizer Festivals",
+   "On Swiss festivals"
+  ],
+  "N°1": [
+   "Nr. 1",
+   "No. 1"
+  ],
+  "Fried chicken des festivals": [
+   "Das Festival-Fried-Chicken",
+   "The festival fried chicken"
+  ],
+  "Du stand de festival au centre de Neuchâtel": [
+   "Vom Festivalstand ins Zentrum von Neuchâtel",
+   "From festival stand to downtown Neuchâtel"
+  ],
+  "Poulet Secret a grandi dans les <b>festivals suisses</b>, où il s'est vite imposé comme la référence du fried chicken. <b>Festineuch</b>, l'un des plus grands festivals de Neuchâtel, a été parmi les premiers à nous ouvrir ses portes.": [
+   "Poulet Secret ist auf den <b>Schweizer Festivals</b> gewachsen und hat sich dort schnell als Referenz für Fried Chicken etabliert. Das <b>Festineuch</b>, eines der grössten Festivals von Neuchâtel, gehörte zu den ersten, die uns ihre Türen geöffnet haben.",
+   "Poulet Secret grew up on the <b>Swiss festival circuit</b>, where it quickly became the go-to name in fried chicken. <b>Festineuch</b>, one of the biggest festivals in Neuchâtel, was among the first to open its doors to us."
+  ],
+  "L'an dernier, nous avons ouvert notre premier restaurant, au <b>centre de Neuchâtel</b>. Même recette, même croustillant — mais maintenant tous les jours, pas seulement en été.": [
+   "Letztes Jahr haben wir unser erstes Restaurant im <b>Zentrum von Neuchâtel</b> eröffnet. Gleiches Rezept, gleiche Knusprigkeit – aber jetzt jeden Tag, nicht nur im Sommer.",
+   "Last year we opened our first restaurant in the <b>heart of Neuchâtel</b>. Same recipe, same crunch — but now every day, not just in summer."
+  ],
+  "On nous retrouve aussi chaque année sur les plus grands festivals de Suisse : <b>Greenfield</b>, <b>Fantasy Basel</b>, <b>Venoge</b>, <b>Summerside</b>, <b>Frauenfeld</b>, <b>Estivale Open Air</b> et bien d'autres.": [
+   "Jedes Jahr finden Sie uns auch auf den grössten Festivals der Schweiz: <b>Greenfield</b>, <b>Fantasy Basel</b>, <b>Venoge</b>, <b>Summerside</b>, <b>Frauenfeld</b>, <b>Estivale Open Air</b> und vielen weiteren.",
+   "You'll also find us every year at Switzerland's biggest festivals: <b>Greenfield</b>, <b>Fantasy Basel</b>, <b>Venoge</b>, <b>Summerside</b>, <b>Frauenfeld</b>, <b>Estivale Open Air</b> and many more."
+  ],
+  "Édition limitée": [
+   "Limitierte Edition",
+   "Limited edition"
+  ],
+  "Le Secret du mois": [
+   "Das Secret des Monats",
+   "The Secret of the Month"
+  ],
+  "Pain brioché, poulet frit, sauce Poulet Secret, bacon croustillant, cornichons, Melty Cheddar nappé sur le dessus et éclats de bacon.": [
+   "Brioche-Brötchen, frittiertes Poulet, Poulet-Secret-Sauce, knuspriger Bacon, Essiggurken, Melty Cheddar obendrauf und Bacon-Splitter.",
+   "Brioche bun, fried chicken, Poulet Secret sauce, crispy bacon, pickles, melty cheddar on top and bacon crumbles."
+  ],
+  "CHF le burger": [
+   "CHF pro Burger",
+   "CHF per burger"
+  ],
+  "Nos favoris": [
+   "Unsere Favoriten",
+   "Our favourites"
+  ],
+  "Les trois incontournables — servis en menu complet.": [
+   "Die drei Must-haves – serviert als komplettes Menü.",
+   "The three must-tries — served as a full meal."
+  ],
+  "Pain brioché, sauce spicy Poulet Secret, piments rouges, melty cheddar, poulet frit, salade iceberg.": [
+   "Brioche-Brötchen, scharfe Poulet-Secret-Sauce, rote Peperoni, Melty Cheddar, frittiertes Poulet, Eisbergsalat.",
+   "Brioche bun, Poulet Secret spicy sauce, red chillies, melty cheddar, fried chicken, iceberg lettuce."
+  ],
+  "(sounds better in English 😏)": [
+   "(klingt auf Englisch besser 😏)",
+   "(see? sounds better in English 😏)"
+  ],
+  "250 g de poulet frit maison, coupé en bouchées, sauce au choix.": [
+   "250 g hausgemachtes frittiertes Poulet, in mundgerechte Stücke geschnitten, Sauce nach Wahl.",
+   "250 g of homemade fried chicken, cut into bite-sized pieces, choice of sauce."
+  ],
+  "250 g de poulet frit maison, sauce au choix.": [
+   "250 g hausgemachtes frittiertes Poulet, Sauce nach Wahl.",
+   "250 g of homemade fried chicken, choice of sauce."
+  ],
+  "Au centre de Neuchâtel": [
+   "Im Zentrum von Neuchâtel",
+   "In the heart of Neuchâtel"
+  ],
+  "Nous contacter": [
+   "Kontakt",
+   "Contact us"
+  ],
+  "Une question, un événement ?": [
+   "Eine Frage, ein Event?",
+   "A question, an event?"
+  ],
+  "Écrivez-nous et on vous répond rapidement.": [
+   "Schreiben Sie uns, wir antworten schnell.",
+   "Write to us and we'll get back to you quickly."
+  ],
+  "Envoyer": [
+   "Senden",
+   "Send"
+  ],
+  "En cliquant sur \"Envoyer\", votre messagerie s'ouvre avec le message prérempli.": [
+   "Mit einem Klick auf «Senden» öffnet sich Ihr E-Mail-Programm mit der vorausgefüllten Nachricht.",
+   "By clicking \"Send\", your email app opens with the message pre-filled."
+  ],
+  "Nom": [
+   "Name",
+   "Name"
+  ],
+  "Pain brioché, sauce Poulet Secret, melty cheddar, poulet frit, cornichons, coleslaw.": [
+   "Brioche-Brötchen, Poulet-Secret-Sauce, Melty Cheddar, frittiertes Poulet, Gewürzgurken, Coleslaw.",
+   "Brioche bun, Poulet Secret sauce, melty cheddar, fried chicken, pickles, coleslaw."
+  ],
+  "Raclette (édition limitée)": [
+   "Raclette (limitierte Edition)",
+   "Raclette (limited edition)"
+  ],
+  "Pain brioché, poulet frit, raclette fondante, sauce Spéciale, roquette, cornichons, oignons balsamiques, bacon.": [
+   "Brioche-Brötchen, frittiertes Poulet, geschmolzener Raclette-Käse, Spezialsauce, Rucola, Gewürzgurken, Balsamico-Zwiebeln, Bacon.",
+   "Brioche bun, fried chicken, melted raclette cheese, Special sauce, arugula, pickles, balsamic onions, bacon."
+  ],
+  "Pain brioché, sauce Fresh Mayo, oignons pickles, bacon, poulet frit, salade iceberg.": [
+   "Brioche-Brötchen, Fresh-Mayo-Sauce, eingelegte Zwiebeln, Bacon, frittiertes Poulet, Eisbergsalat.",
+   "Brioche bun, Fresh Mayo sauce, pickled onions, bacon, fried chicken, iceberg lettuce."
+  ],
+  "Pain brioché, sauce Honey BBQ, cornichons, poulet frit, oignons caramélisés, bacon.": [
+   "Brioche-Brötchen, Honey-BBQ-Sauce, Gewürzgurken, frittiertes Poulet, karamellisierte Zwiebeln, Bacon.",
+   "Brioche bun, Honey BBQ sauce, pickles, fried chicken, caramelized onions, bacon."
+  ],
+  "Pain brioché, sauce Poulet Secret, poulet frit, cornichons.": [
+   "Brioche-Brötchen, Poulet-Secret-Sauce, frittiertes Poulet, Gewürzgurken.",
+   "Brioche bun, Poulet Secret sauce, fried chicken, pickles."
+  ],
+  "Les burgers ne sont pas accompagnés de frites, de boissons ni de sauce supplémentaire.": [
+   "Die Burger werden ohne Pommes, Getränke und zusätzliche Sauce serviert.",
+   "Burgers don't come with fries, a drink or extra sauce."
+  ],
+  "Menu": [
+   "Menü",
+   "Menu"
+  ],
+  "Boisson (thé maison), frites, sauce": [
+   "Getränk (Haustee), Pommes, Sauce",
+   "Drink (house tea), fries, sauce"
+  ],
+  "3 pièces": [
+   "3 Stück",
+   "3 pieces"
+  ],
+  "5 pièces": [
+   "5 Stück",
+   "5 pieces"
+  ],
+  "12 pièces": [
+   "12 Stück",
+   "12 pieces"
+  ],
+  "24 pièces": [
+   "24 Stück",
+   "24 pieces"
+  ],
+  "Boisson (thé maison), cole salade, pain maison, frites, sauce": [
+   "Getränk (Haustee), Krautsalat, Hausbrot, Pommes, Sauce",
+   "Drink (house tea), coleslaw, house-made bread, fries, sauce"
+  ],
+  "Frites, melty cheddar, coleslaw, Secret Tenders, sauce au choix.": [
+   "Pommes, Melty Cheddar, Coleslaw, Secret Tenders, Sauce nach Wahl.",
+   "Fries, melty cheddar, coleslaw, Secret Tenders, sauce of your choice."
+  ],
+  "Pain brioché, sauce bbq, poulet frit": [
+   "Brioche-Brötchen, BBQ-Sauce, frittiertes Poulet",
+   "Brioche bun, BBQ sauce, fried chicken"
+  ],
+  "Frites, boisson, sauce": [
+   "Pommes, Getränk, Sauce",
+   "Fries, drink, sauce"
+  ],
+  "Poulet frit": [
+   "Frittiertes Poulet",
+   "Fried chicken"
+  ],
+  "Frites": [
+   "Pommes",
+   "Fries"
+  ],
+  "Normal et Cajun": [
+   "Normal und Cajun",
+   "Regular and Cajun"
+  ],
+  "Pain": [
+   "Brot",
+   "Bread"
+  ],
+  "OG Bun : ail et persil. Sweet Bun : sirop doux maison.": [
+   "OG Bun: Knoblauch und Petersilie. Sweet Bun: hausgemachter süßer Sirup.",
+   "OG Bun: garlic and parsley. Sweet Bun: house-made sweet syrup."
+  ],
+  "Thé maison": [
+   "Hausgemachter Tee",
+   "House tea"
+  ],
+  "C'est un secret, demande pas": [
+   "Das ist ein Geheimnis, frag nicht",
+   "It's a secret, don't ask"
+  ],
+  "C'est pas un secret, c'est juste fresh": [
+   "Kein Geheimnis, einfach fresh",
+   "Not a secret, just fresh"
+  ],
+  "Fumé comme une vraie grillade": [
+   "Rauchig wie vom echten Grill",
+   "Smoky like a real barbecue"
+  ],
+  "Explosion Exotique — Coco & Cacahuète Inside": [
+   "Exotische Explosion — Kokos & Erdnuss inside",
+   "Exotic explosion — coconut & peanut inside"
+  ],
+  "Doux, mais pas trop": [
+   "Mild, aber nicht zu mild",
+   "Mild, but not too mild"
+  ],
+  "Brownie avec Cookie": [
+   "Brownie mit Cookie",
+   "Brownie with cookie"
+  ],
+  "* Poulet origine SUISSE, Autriche, Slovénie, Belgique. Pain origine France.": [
+   "* Herkunft Poulet: Schweiz, Österreich, Slowenien, Belgien. Herkunft Brot: Frankreich.",
+   "* Chicken origin: Switzerland, Austria, Slovenia, Belgium. Bread origin: France."
+  ],
+  "Burgers": [
+   "Burger",
+   "Burgers"
+  ],
+  "Kids": [
+   "Kinder",
+   "Kids"
+  ],
+  "Sides": [
+   "Beilagen",
+   "Sides"
+  ],
+  "Boissons": [
+   "Getränke",
+   "Drinks"
+  ],
+  "Sauces": [
+   "Saucen",
+   "Sauces"
+  ],
+  "Accueil": [
+   "Startseite",
+   "Home"
+  ],
+  "La carte": [
+   "Speisekarte",
+   "Menu"
+  ],
+  "Touchez un plat pour voir la photo.": [
+   "Tippe auf ein Gericht, um das Foto zu sehen.",
+   "Tap a dish to see its photo."
+  ],
+  "Le secret du mois": [
+   "Das Geheimnis des Monats",
+   "The secret of the month"
+  ],
+  "★ Édition limitée": [
+   "★ Limitierte Edition",
+   "★ Limited edition"
+  ],
+  "Il te reste pour la savourer :": [
+   "Dir bleibt, um sie zu genießen:",
+   "Time left to enjoy it:"
+  ],
+  "jours": [
+   "Tage",
+   "days"
+  ],
+  "heures": [
+   "Std.",
+   "hours"
+  ],
+  "min": [
+   "Min.",
+   "min"
+  ],
+  "sec": [
+   "Sek.",
+   "sec"
+  ],
+  "Disponible jusqu'au 31 décembre, à minuit": [
+   "Erhältlich bis zum 31. Dezember, Mitternacht",
+   "Available until December 31, midnight"
+  ],
+  "ou 28 CHF en menu": [
+   "oder 28 CHF im Menü",
+   "or 28 CHF as a meal"
+  ],
+  "Menu +7 CHF : boisson (thé maison), frites, sauce.": [
+   "Menü +7 CHF: Getränk (Haustee), Pommes, Sauce",
+   "Meal +7 CHF: drink (house tea), fries, sauce."
+  ],
+  "Voir le détail": [
+   "Details ansehen",
+   "See details"
+  ],
+  "vous@exemple.ch": [
+   "sie@beispiel.ch",
+   "you@example.com"
+  ],
+  "Votre nom": [
+   "Ihr Name",
+   "Your name"
+  ],
+  "Votre message": [
+   "Ihre Nachricht",
+   "Your message"
+  ],
+  "Burger Raclette : brioche, poulet frit, raclette fondante, roquette et bacon": [
+   "Raclette-Burger: Brioche, frittiertes Poulet, geschmolzener Raclette-Käse, Rucola und Bacon",
+   "Raclette burger: brioche, fried chicken, melted raclette cheese, arugula and bacon"
+  ],
+  "ou 24 CHF en menu": [
+   "oder 24 CHF im Menü",
+   "or 24 CHF as a meal"
+  ],
+  "ou 26 CHF en menu": [
+   "oder 26 CHF im Menü",
+   "or 26 CHF as a meal"
+  ],
+  "Menu +7 CHF : thé maison, frites, sauce.": [
+   "Menü +7 CHF: Hausgemachter Tee, Pommes frites, Sauce.",
+   "Meal +7 CHF: house tea, fries, sauce."
+  ],
+  "Menu +10 CHF : boisson (thé maison), cole slaw, pain maison, frites, sauce.": [
+   "Menü +10 CHF: Getränk (Hausgemachter Tee), Coleslaw, hausgemachtes Brot, Pommes frites, Sauce.",
+   "Meal +10 CHF: drink (house tea), coleslaw, homemade bread, fries, sauce."
+  ],
+  "Voir toute la carte": [
+   "Ganze Speisekarte ansehen",
+   "See the full menu"
+  ],
+  "Voir la carte": [
+   "Speisekarte ansehen",
+   "See the menu"
+  ],
+  "Voir sur la carte": [
+   "Auf der Karte ansehen",
+   "See on the menu"
+  ],
+  "Allergènes": [
+   "Allergene",
+   "Allergens"
+  ],
+  "Aucun des 14 allergènes déclarés": [
+   "Keines der 14 deklarierten Allergene",
+   "None of the 14 declared allergens"
+  ],
+  "+ allergènes de la sauce choisie": [
+   "+ Allergene der gewählten Sauce",
+   "+ allergens of the chosen sauce"
+  ],
+  "Gluten": [
+   "Gluten",
+   "Gluten"
+  ],
+  "Œuf": [
+   "Ei",
+   "Egg"
+  ],
+  "Lait": [
+   "Milch",
+   "Milk"
+  ],
+  "Poisson": [
+   "Fisch",
+   "Fish"
+  ],
+  "Arachide": [
+   "Erdnuss",
+   "Peanut"
+  ],
+  "Soja": [
+   "Soja",
+   "Soy"
+  ],
+  "Céleri": [
+   "Sellerie",
+   "Celery"
+  ],
+  "Moutarde": [
+   "Senf",
+   "Mustard"
+  ],
+  "Sésame": [
+   "Sesam",
+   "Sesame"
+  ],
+  "Accès": [
+   "Anfahrt",
+   "Getting here"
+  ],
+  "En plein centre-ville, à deux pas de la place Pury": [
+   "Mitten in der Innenstadt, nur wenige Schritte vom Place Pury",
+   "Right downtown, a few steps from Place Pury"
+  ],
+  "Adresse": [
+   "Adresse",
+   "Address"
+  ],
+  "Grand-Rue 8, 2000 Neuchâtel": [
+   "Grand-Rue 8, 2000 Neuchâtel",
+   "Grand-Rue 8, 2000 Neuchâtel"
+  ]
+ },
+ "ours": {
+  "Né dans les festivals suisses, <b>Poulet Secret</b> sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.": [
+   "Auf den Schweizer Festivals geboren, serviert <b>Poulet Secret</b> das Fried Chicken der Festivals – hausgemacht, knusprig, ohne Umwege – im Zentrum von Neuchâtel.",
+   "Born at the Swiss festivals, <b>Poulet Secret</b> serves the fried chicken of the festivals — homemade, crispy, no detours — in the heart of Neuchâtel."
+  ],
+  "Né dans les festivals suisses, Poulet Secret sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.": [
+   "Auf den Schweizer Festivals geboren, serviert Poulet Secret das Fried Chicken der Festivals – hausgemacht, knusprig, ohne Umwege – im Zentrum von Neuchâtel.",
+   "Born at the Swiss festivals, Poulet Secret serves the fried chicken of the festivals — homemade, crispy, no detours — in the heart of Neuchâtel."
+  ],
+  "Ouvert": [
+   "Geöffnet",
+   "Open"
+  ],
+  "Heures d'ouverture": [
+   "Öffnungszeiten",
+   "Opening hours"
+  ],
+  "jusqu'à {h}": [
+   "bis {h}",
+   "until {h}"
+  ],
+  "ouvre à {h}": [
+   "öffnet um {h}",
+   "opens at {h}"
+  ],
+  "ouvre demain à {h}": [
+   "öffnet morgen um {h}",
+   "opens tomorrow at {h}"
+  ],
+  "ouvre {d} à {h}": [
+   "öffnet am {d} um {h}",
+   "opens {d} at {h}"
+  ],
+  "Aujourd'hui": [
+   "Heute",
+   "Today"
+  ],
+  "Seul": [
+   "Einzeln",
+   "On its own"
+  ],
+  "En menu": [
+   "Im Menü",
+   "As a meal"
+  ],
+  "en menu": [
+   "im Menü",
+   "as a meal"
+  ],
+  "Prix en menu": [
+   "Preise im Menü",
+   "Meal prices"
+  ],
+  "ou {p} CHF en menu": [
+   "oder {p} CHF im Menü",
+   "or {p} CHF as a meal"
+  ],
+  "Poulet Secret, retour en haut": [
+   "Poulet Secret, zurück nach oben",
+   "Poulet Secret, back to top"
+  ],
+  "Langue": [
+   "Sprache",
+   "Language"
+  ],
+  "Accès rapide": [
+   "Schnellzugriff",
+   "Quick access"
+  ],
+  "Pied de page": [
+   "Fusszeile",
+   "Footer"
+  ],
+  "Catégories": [
+   "Kategorien",
+   "Categories"
+  ],
+  "Sections": [
+   "Bereiche",
+   "Sections"
+  ],
+  "Des ailes de poulet frit croustillantes": [
+   "Knusprige frittierte Chicken Wings",
+   "Crispy fried chicken wings"
+  ],
+  "Photos des festivals": [
+   "Fotos von den Festivals",
+   "Festival photos"
+  ],
+  "File d'attente devant le stand Poulet Secret à Festineuch": [
+   "Warteschlange vor dem Stand von Poulet Secret am Festineuch",
+   "The queue at the Poulet Secret stand at Festineuch"
+  ],
+  "Le stand Poulet Secret au Summerside Festival": [
+   "Der Stand von Poulet Secret am Summerside Festival",
+   "The Poulet Secret stand at Summerside Festival"
+  ],
+  "Le stand Fried Chicken de Poulet Secret au Greenfield Festival": [
+   "Der Fried-Chicken-Stand von Poulet Secret am Greenfield Festival",
+   "The Poulet Secret fried chicken stand at Greenfield Festival"
+  ],
+  "Une cliente avec sa commande Poulet Secret à l'Albanifest": [
+   "Ein Gast mit einer Bestellung von Poulet Secret am Albanifest",
+   "A guest with their Poulet Secret order at Albanifest"
+  ],
+  "L'équipe Poulet Secret dans les lettres Paléo": [
+   "Das Team von Poulet Secret in den Paléo-Buchstaben",
+   "The Poulet Secret team in the Paléo letters"
+  ],
+  "Les écrans du menu au restaurant Poulet Secret à Neuchâtel": [
+   "Die Menübildschirme im Restaurant Poulet Secret in Neuchâtel",
+   "The menu screens at the Poulet Secret restaurant in Neuchâtel"
+  ],
+  "La devanture de Poulet Secret, Grand-Rue 8, le soir": [
+   "Die Fassade von Poulet Secret, Grand-Rue 8, am Abend",
+   "The Poulet Secret shopfront, Grand-Rue 8, in the evening"
+  ],
+  "5 étoiles sur 5": [
+   "5 von 5 Sternen",
+   "5 stars out of 5"
+  ]
+ }
+}

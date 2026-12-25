@@ -1,39 +1,34 @@
 # Poulet Secret — redesign pitch
 
-Staging: https://timoteoadrogue.github.io/poulet-secret/ (noindex) · Audit: https://timoteoadrogue.github.io/poulet-secret/audit.html
+Staging: https://timoteoadrogue.github.io/poulet-secret/ (noindex) · Before/after for the owner: `audit.html` on the same address
 
-A redesign of https://pouletsecret.ch/ (fried chicken, Grand-Rue 8, Neuchâtel). Every visible line is the client's own text,
-word for word, from their site, their TV menu PDF and their opening-hours story (see `source/SOURCE.md`).
+A redesign of https://pouletsecret.ch/ (fried chicken, Grand-Rue 8, Neuchâtel), in French, German and English. The words, prices
+and photos are the client's (see `source/SOURCE.md`).
 
-- `docs/` is the published site (GitHub Pages serves this folder). Edit `docs/index.src.html`, then `python3 tools/build.py`
-  writes `docs/index.html` (it inlines the 100 KB traced logo path from `tools/chicken-path.d`).
-- `docs/assets/main.js`: hero dive through the logo onto one piece of chicken, which hands over to the 3D build's fillet;
-  the 7 steps, menu tabs and "Menu" prices, live opening status. `docs/assets/burger3d.js` (three.js) renders the
-  Cheesy Bacon from the layers `tools/layers/build.py` makes (it prints the final view's difference from the photo).
-  `ORDER_URL` at the top re-enables every "Commander" button once the client gives a working ordering link; `CLOSED`
-  takes their closing days (`'2026-12-25'`, Neuchâtel time), which the live status skips.
-- `tools/solid.py` + potrace turn the logo into the clean silhouette (lettering filled in); `tools/pole.py` finds the point the hero zooms through.
-- Checks: `node tools/func.mjs <url>` (nav, deep links, rail, tabs, toggle, reveals, reduced motion, phone dock, closing days),
-  `node tools/copycheck.mjs <url>` (visible text vs `source/SOURCE.md`), `node tools/perf.mjs <url> 0 1.4` (frame times),
-  `python3 tools/ff_check.py <dir>` (Firefox). The Node tools get Playwright from `tools/pw.mjs`: the Mac's npx copy and
-  Chrome where they exist, anywhere else the Playwright Node resolves and its Chromium, with software WebGL for the 3D
-  (serve `docs/` first, e.g. `python3 -m http.server 8766 -d docs`).
+## Change something
 
-Photos: the client's own (pouletsecret.ch, their reel, their TV menu PDF), plus two free photos under the Unsplash License,
-used as stand-ins until the client's own shots arrive:
-- hero fried chicken: https://unsplash.com/photos/Sj6oEgQGZBY (@barcellosfusion), `tools/hero_fried.py`
-- the build's eye-level fillet, buns and pickles: https://unsplash.com/photos/a-chicken-sandwich-on-a-plate-next-to-a-basket-of-fries-8JklXjB2X3w,
-  `tools/layers/eye.py` (graded to the client's photo)
-Everything else in the 3D build is the client's own: their Cheesy Bacon photo (the end frame, the bacon, the cheddar, the
-bits, `tools/layers/build.py`; the two rashers laid on the fillet at eye level, `tools/layers/toppings.py`), and their reel
-(the tray paper, the shop's poster wall behind it from the reel frame land/m/001, the cheddar stream and the set-down's
-motion, `tools/layers/set.py`; the sauce, pour frame 010, `tools/layers/toppings.py`; the cheddar collecting on the crown,
-pour frames 025–112, `tools/layers/cap.py`), cut out with Apple Vision (`swift tools/cutout.swift in.jpg out.png`), except
-one stock piece (Pexels License) until the client films their own:
-- the gloved hand that sets the buns down and lifts off: https://www.pexels.com/video/12282853/ at 26 s + 1/24 to 8/24
-  (its own frames), `tools/layers/glove.py` (the rect) and `tools/layers/glove_lift.py` (the nine frames)
-The still that stands in for the 3D while it loads is the build's own frame, `node tools/still.mjs <url>`.
-Stock video looked at and not used: https://www.pexels.com/video/29616671/ (bare hands), https://www.pexels.com/video/8477407/.
-The Stars and menu photos are the client's menu-board photos
-(`tools/menu_photos.py`, classical retouching of the printed labels). Font: Mona Sans (GitHub, SIL OFL).
-Motion: GSAP 3.12.5, ScrollTrigger, Lenis 1.1, three.js r169 (MIT). No AI imagery.
+Edit, then `python3 tools/build.py` (writes `docs/index.html`, `docs/de/` and `docs/en/`).
+
+- **A price, a dish, an allergen, the hours, a closing day (`closed`), the order link, a review:** `source/site.json`.
+- **The Secret du mois:** `secret` in `source/site.json` plus its row in `menu`, both with `until`. After that date the section and
+  the row remove themselves, even on a page left open.
+- **A sentence:** `docs/index.src.html`, and its German and English in `source/i18n.json` (`client` = their words, `ours` = our
+  translation). A line without a translation stops the build.
+
+## How it is made
+
+- `docs/assets/main.js`: the dive through the logo, the five burgers that open on scroll, menu tabs, live status, countdown, reviews.
+- `tools/burgers.py` cuts the client's burger photos into bun, filling and base; `tools/dishes.py` cuts the other dishes and builds
+  the hero's pile of wings from their wings photo. Both read `source/photos/`.
+- `tools/solid.py` and `tools/pole.py`: the logo's clean silhouette, and the point the hero zooms through.
+
+## Checks (serve first: `python3 -m http.server 8766 -d docs`)
+
+- `node tools/func.mjs http://localhost:8766/ [part…]`: hours, prices, links, burgers, menu, reviews, languages, phones, reduced
+  motion, no scripts, the special's last day, first-screen weight.
+- `node tools/copycheck.mjs http://localhost:8766/`: every visible line against the client's.
+
+Font: Mona Sans (SIL OFL). Motion: GSAP 3.12.5, ScrollTrigger, Lenis 1.1. No AI imagery, no stock photos.
+
+`docs/assets/burger/`, `burger3d.js`, `vendor/three*`, `tools/layers/` and the `img/` files `build-still*`, `hero-fried*`, `m-*`, `p08*`
+belong to the retired 3D Cheesy Bacon (its month ended on 31 October). The site no longer loads them.

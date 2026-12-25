@@ -1,0 +1,183 @@
+{
+ "url": "https://timoteoadrogue.github.io/poulet-secret/",
+ "order": "https://www.ubereats.com/ch/store/poulet-secret-neuchatel/duko5LQwVU6H3-ig94xGEw?diningMode=DELIVERY",
+ "map": "https://maps.app.goo.gl/cTDcNf3a1ir9ze2u6",
+ "review": "https://g.page/r/CfPA5U6FwYuzEAE/review",
+ "hours": {
+  "1": [["11:30", "14:00"], ["18:00", "21:30"]],
+  "2": [["11:30", "14:00"], ["18:00", "21:30"]],
+  "3": [["11:30", "14:00"], ["18:00", "21:30"]],
+  "4": [["11:30", "14:00"], ["18:00", "21:30"]],
+  "5": [["11:30", "14:00"], ["18:00", "22:00"]],
+  "6": [["11:30", "22:00"]],
+  "0": [["11:30", "21:30"]]
+ },
+ "closed": [],
+ "secret": {
+  "n": "Raclette",
+  "img": "raclette",
+  "d": "Pain brioché, poulet frit, raclette fondante, sauce Spéciale, roquette, cornichons, oignons balsamiques, bacon.",
+  "p": 21,
+  "menu": 7,
+  "until": "2027-01-01T00:00:00+01:00",
+  "untilText": "Disponible jusqu'au 31 décembre, à minuit",
+  "alt": "Burger Raclette : brioche, poulet frit, raclette fondante, roquette et bacon",
+  "pts": [[0, "crown", 240, 170, "l"], [7, "fill", 95, 400, "l"], [1, "fill", 245, 540, "l"], [3, "fill", 985, 340, "r"], [5, "fill", 1010, 462, "r"], [2, "fill", 1130, 560, "r"], [4, "base", 1130, 730, "r"]]
+ },
+ "burgers": [
+  {
+   "n": "L'Original",
+   "bg": "#FFB62C",
+   "fg": "#0E0C0B",
+   "name": "#D80123",
+   "w": 3.62,
+   "pts": [[0, "crown", 165, 272, "l"], [1, "fill", 185, 380, "l"], [5, "base", 235, 600, "l"], [4, "base", 215, 705, "l"], [2, "fill", 1085, 335, "r"], [3, "fill", 1110, 440, "r"]]
+  },
+  {
+   "n": "Spicy",
+   "bg": "#D80123",
+   "fg": "#FFFFFF",
+   "name": "#FFFFFF",
+   "w": 2.06,
+   "pts": [[0, "crown", 190, 268, "l"], [2, "fill", 215, 390, "l"], [5, "base", 190, 600, "l"], [1, "base", 262, 735, "l"], [3, "fill", 1050, 380, "r"], [4, "fill", 1150, 475, "r"]]
+  },
+  {
+   "n": "BBQ",
+   "bg": "#1A1716",
+   "fg": "#FFFFFF",
+   "name": "#FFB62C",
+   "w": 1.44,
+   "pts": [[0, "crown", 140, 255, "l"], [4, "fill", 180, 430, "l"], [2, "base", 320, 588, "l"], [1, "base", 232, 676, "l"], [5, "fill", 1080, 330, "r"], [3, "fill", 1060, 500, "r"]]
+  },
+  {
+   "n": "MCB",
+   "bg": "#F7F3EE",
+   "fg": "#0E0C0B",
+   "name": "#D80123",
+   "w": 1.56,
+   "pts": [[0, "crown", 130, 262, "l"], [2, "fill", 150, 490, "l"], [5, "base", 170, 690, "l"], [1, "crown", 845, 290, "r"], [3, "fill", 960, 350, "r"], [4, "fill", 1130, 490, "r"]]
+  },
+  {"n": "BCB", "bg": "#FFB62C", "fg": "#0E0C0B", "name": "#0E0C0B", "w": 1.4, "pts": [[0, "crown", 145, 300, "l"], [3, "base", 130, 560, "l"], [1, "crown", 935, 305, "r"], [2, "fill", 1110, 420, "r"]]}
+ ],
+ "menu": [
+  {
+   "id": "burgers",
+   "t": "Burgers",
+   "plus": 7,
+   "with": "Boisson (thé maison), frites, sauce",
+   "note": "Les burgers ne sont pas accompagnés de frites, de boissons ni de sauce supplémentaire.",
+   "g": [
+    {
+     "i": [
+      {"n": "L'Original", "p": 17, "d": "Pain brioché, sauce Poulet Secret, melty cheddar, poulet frit, cornichons, coleslaw.", "img": "original", "alg": "gluten oeuf lait moutarde"},
+      {"n": "Raclette (édition limitée)", "p": 21, "d": "Pain brioché, poulet frit, raclette fondante, sauce Spéciale, roquette, cornichons, oignons balsamiques, bacon.", "img": "raclette", "until": "2027-01-01T00:00:00+01:00"},
+      {"n": "MCB", "p": 18, "d": "Pain brioché, sauce Fresh Mayo, oignons pickles, bacon, poulet frit, salade iceberg.", "img": "mcb", "alg": "gluten oeuf lait moutarde"},
+      {"n": "Spicy", "p": 17, "d": "Pain brioché, sauce spicy Poulet Secret, piments rouges, melty cheddar, poulet frit, salade iceberg.", "img": "spicy", "alg": "gluten soja lait"},
+      {"n": "BBQ", "p": 17.5, "d": "Pain brioché, sauce Honey BBQ, cornichons, poulet frit, oignons caramélisés, bacon.", "img": "bbq", "alg": "gluten poisson lait celeri"},
+      {"n": "BCB", "p": 14.5, "d": "Pain brioché, sauce Poulet Secret, poulet frit, cornichons.", "img": "bcb", "alg": "gluten oeuf lait moutarde"}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chicken",
+   "t": "Fried Chicken",
+   "plus": 10,
+   "with": "Boisson (thé maison), cole salade, pain maison, frites, sauce",
+   "g": [
+    {
+     "t": "Crispy Wings",
+     "i": [
+      {"n": "3 pièces", "p": 9.5, "img": "wings", "alg": "lait", "meal": "wmenu"},
+      {"n": "5 pièces", "p": 13.5, "img": "wings", "alg": "lait", "meal": "wmenu"},
+      {"n": "12 pièces", "p": 27, "img": "wings", "alg": "lait", "meal": "wmenu"},
+      {"n": "24 pièces", "p": 49, "img": "wings", "alg": "lait", "meal": "wmenu"}
+     ]
+    },
+    {"t": "Secret Tenders", "i": [{"n": "Tenders", "p": 16, "d": "250 g", "img": "tenders", "alg": "lait", "meal": "tmenu"}]}
+   ]
+  },
+  {
+   "id": "legends",
+   "t": "Legends",
+   "plus": 7,
+   "with": "Boisson (thé maison), frites, sauce",
+   "g": [
+    {
+     "i": [
+      {"n": "Special", "p": 22, "d": "Frites, melty cheddar, coleslaw, Secret Tenders, sauce au choix.", "img": "special", "alg": "lait oeuf moutarde", "sauce": 1},
+      {"n": "Bites", "p": 17, "d": "250 g de poulet frit maison, coupé en bouchées, sauce au choix.", "img": "bites", "alg": "lait", "sauce": 1}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kids",
+   "t": "Kids",
+   "g": [
+    {
+     "i": [
+      {"n": "Burger", "p": 14, "d": "Pain brioché, sauce bbq, poulet frit", "img": "kidsburger", "alg": "gluten poisson celeri", "inc": "Frites, boisson, sauce"},
+      {"n": "Tenders", "p": 14, "d": "Poulet frit", "img": "kidstenders", "alg": "lait", "inc": "Frites, boisson, sauce"}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sides",
+   "t": "Sides",
+   "g": [
+    {
+     "i": [
+      {"n": "Frites", "p": 5.5, "d": "Normal et Cajun", "img": "fries", "alg": "none"},
+      {"n": "Coleslaw", "p": 4, "d": "Fait maison", "img": "coleslaw", "alg": "oeuf moutarde"},
+      {"n": "Sauce", "p": 2, "d": "Poulet Secret, Fresh Mayo, Satay, Poulet Spicy, Bbq, Ketchup"},
+      {"n": "Pain", "p": 3.5, "d": "OG Bun : ail et persil. Sweet Bun : sirop doux maison.", "img": "ogbun", "alg": "gluten oeuf lait"}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drinks",
+   "t": "Boissons",
+   "g": [
+    {
+     "i": [
+      {"n": "Thé maison", "p": 3, "d": "Hibiscus Special", "img": "icedtea"},
+      {"n": "Coca-Cola", "p": 4, "img": "coca"},
+      {"n": "Fanta", "p": 4, "img": "fanta"},
+      {"n": "Sprite", "p": 4, "img": "sprite"},
+      {"n": "Moretti", "p": 6.5, "d": "50 cl"}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sauces",
+   "t": "Sauces",
+   "g": [
+    {
+     "i": [
+      {"n": "Poulet Secret", "p": 2, "d": "C'est un secret, demande pas", "img": "sps", "alg": "oeuf moutarde"},
+      {"n": "Fresh Mayo", "p": 2, "d": "C'est pas un secret, c'est juste fresh", "img": "mayo", "alg": "oeuf moutarde"},
+      {"n": "BBQ", "p": 2, "d": "Fumé comme une vraie grillade", "img": "sbbq", "alg": "gluten poisson celeri"},
+      {"n": "Satay", "p": 2, "d": "Explosion Exotique — Coco & Cacahuète Inside", "img": "satay", "alg": "arachide soja sesame"},
+      {"n": "Spicy", "p": 2, "d": "Doux, mais pas trop", "img": "sps", "alg": "oeuf moutarde"},
+      {"n": "Big Sauces 190 g", "p": 7, "d": "Classic / Spicy"}
+     ]
+    }
+   ]
+  },
+  {"id": "desserts", "t": "Desserts", "g": [{"i": [{"n": "Brookie", "p": 5, "d": "Brownie avec Cookie", "img": "brookie", "alg": "gluten oeuf lait"}]}]}
+ ],
+ "origin": "* Poulet origine SUISSE, Autriche, Slovénie, Belgique. Pain origine France.",
+ "allergens": {"gluten": "Gluten", "oeuf": "Œuf", "lait": "Lait", "poisson": "Poisson", "arachide": "Arachide", "soja": "Soja", "celeri": "Céleri", "moutarde": "Moutarde", "sesame": "Sésame"},
+ "reviews": [
+  ["fr", "Elias A.", "Le meilleur poulet que j'ai mangé de ma vie, meilleur que KFC 🔥🔥🔥"],
+  ["fr", "Kya B.", "Super bon, bonnes portions et superbe accueil ✨✨"],
+  ["de", "Kilian S.", "Sehr fein, Fleisch war gut zubereitet. Bedienung hilfsbereit und freundlich. Tolle Stimmung und coole Vibe."],
+  ["en", "Marek S.", "Burger with raclette was absolutely amazing"],
+  ["fr", "Ornella", "Comme à chaque fois mon adresse préf de Neuchâtel pour les vrais connaisseurs de poulet c’est inévitable 🥰✨ à très bientôt 💜"],
+  ["fr", "Zoé", "Ils ont du poulet frit sans gluten et c’est délicieux. Je recommande"]
+ ]
+}

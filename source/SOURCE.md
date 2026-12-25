@@ -1,6 +1,20 @@
 # Poulet Secret — copy source (verbatim)
 
-Every visible line of the redesign traces to this file or is pure UI. Captured 3 Nov 2026.
+**Current source: their relaunched site, captured 25 Dec 2026.** `pouletsecret-ch-2026-12-25.html` (home) and
+`pouletsecret-ch-menu-2026-12-25.html` (menu), saved here but not in git; their photos are in `photos/`. Dishes, prices,
+allergens, hours, reviews and links were copied into `site.json`; their German and English into `i18n.json` (`client`).
+What they have not translated is ours, under `ours`. `tools/copycheck.mjs` compares the three pages with all of it.
+
+Still from the November site below, no longer on the current one: the hero line "Né dans les festivals suisses…".
+Changed on purpose: the caption "Grennfield" is spelled Greenfield. Left out on purpose: "Poulet frais suisse" (their menu
+gives the origin as "SUISSE, Autriche, Slovénie, Belgique") and the staff link "The Office".
+
+Two numbers joined to their label on the page: 5 Jahre An Schweizer Festivals · Nr. 1 Das Festival-Fried-Chicken ·
+5 years On Swiss festivals · No. 1 The festival fried chicken.
+
+---
+
+What follows is the capture of 3 Nov 2026 (its prices are out of date).
 
 - `pouletsecret-ch-2026-11-03.html`: the live site (https://pouletsecret.ch/), one HTML file.
 - `TV-MENU-RESTAURANTE.pdf`: the full menu, linked from https://linktr.ee/poulet.secret ("Notre MENU // Check our MENU").

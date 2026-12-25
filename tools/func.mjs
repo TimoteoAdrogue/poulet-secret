@@ -1,212 +1,159 @@
-// Functional checks for the scroll-driven page.
+// Functional checks: node tools/func.mjs <url>. Independent parts, each in its own page, run side by side (about 25 s).
 import { launch } from './pw.mjs';
-const base = process.argv[2];
-const b = await launch(['--use-mock-keychain', '--password-store=basic']);
-const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
-const near = async (p, sel) => p.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), sel);
-// wait for a state instead of a fixed time: under CPU load a fixed wait is what made checks flaky (20/22)
-const until = (p, fn, arg, ms = 6000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
-const go = async (p, y) => { await p.evaluate(y => { window.lenis.scrollTo(y, { immediate: true, force: true }); ScrollTrigger.update(); }, y); await p.waitForTimeout(400); };
-const buildY = (p, u) => p.evaluate(u => window.__buildY(u), u);
-let p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-const reqs = []; p.on('request', r => reqs.push(r.url()));
-await p.goto(base, { waitUntil: 'networkidle' });
-// the first view stays light: three.js and the build's plates come after the hero photo (R2-23; R4-10 starts them on load + idle)
-ok(await p.evaluate(() => { const e = performance.getEntriesByType('resource'), h = e.find(x => /hero-fried/.test(x.name)), b3 = e.find(x => /burger3d/.test(x.name));
-  return !!h && (!b3 || b3.startTime >= h.responseEnd); }), 'first view: the 3D build starts loading only once the hero photo is in');
-await p.waitForTimeout(1200);
-ok(await p.evaluate(() => { const a = document.body.firstElementChild; return a.matches('a.skip') && !!document.querySelector(a.getAttribute('href')); }), 'skip link first, with a target');
-ok(await p.evaluate(() => document.querySelector('main :is(h2, h3)').tagName === 'H2'), 'an H2 comes before the step H3s');
-ok(await p.evaluate(() => +(getComputedStyle(document.querySelector('#contact input'), '::placeholder').color.match(/[\d.]+(?=\)$)/) || [1])[0] >= .9), 'form placeholders are near-white');
-// over the build the faded hero copy is gone: no click lands on it, no tab stop (R2-12)
-for (const u of [3, 8.6]) {
-  await go(p, await buildY(p, u));
-  ok(await p.evaluate(() => [...document.querySelectorAll('.hero-copy a, .scroll-cue')].every(a => { const r = a.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !a.contains(e) && getComputedStyle(a).visibility === 'hidden'; })), `hero links inert over the build (u ${u})`);
-}
-// the expired Secret: no price, and its "Le menu" opens the Burgers tab (R2-9)
-ok(await p.evaluate(() => !/CHF|\d+\.\d0/.test(document.querySelector('.reveal').textContent)), 'the reveal shows no price');
-await until(p, () => getComputedStyle(document.querySelector('.reveal')).opacity === '1');
-await p.click('.reveal a[href="#menu"]');
-ok(await until(p, () => !document.querySelector('#c-burgers').hidden && document.querySelector('#t-burgers').getAttribute('aria-selected') === 'true' && Math.abs(document.querySelector('#menu').getBoundingClientRect().top) < 4), 'reveal "Le menu" opens the Burgers tab');
-ok(await until(p, () => document.documentElement.dataset.ready === '1' || !!document.querySelector('.making canvas'), null, 15000) && await p.evaluate(() => document.querySelector('.making canvas').getAttribute('aria-hidden') === 'true'), '3D canvas is aria-hidden');
-// Stars: a row without a photo has no empty photo column (R2-10)
-ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.querySelector('img') || s.querySelector('.star-main').getBoundingClientRect().left - s.getBoundingClientRect().left < 40)), 'no empty photo column in the Stars');
-await go(p, 0); await p.waitForTimeout(600);
-// a long jump goes behind the curtain and the curtain clears again
-await p.click('.hero .ctas a[href="#menu"]'); await p.waitForTimeout(350);
-ok(await p.evaluate(() => getComputedStyle(document.querySelector('.curtain')).clipPath !== 'inset(100% 0px 0px)'), 'long jump draws the curtain');
-await p.waitForTimeout(1800);
-ok(await p.evaluate(() => /100%/.test(getComputedStyle(document.querySelector('.curtain')).clipPath)), 'curtain clears after the jump');
-ok(Math.abs(await near(p, '#menu')) < 4, 'hero "Le menu" lands on the menu');
-for (const [link, sel] of [['.bar-links a[href="#menu"]', '#menu'], ['.bar-links a[href="#histoire"]', '#histoire'], ['.bar-links a[href="#lieu"]', '#lieu']]) {
-  await p.click(link); await p.waitForTimeout(2200);
-  const t = await near(p, sel); ok(Math.abs(t) < 4, `nav ${sel} lands at top (${t}px)`);
-}
-// keyboard (R4-21): from the hero, Tab reaches the step rail (it shows while it has focus) before it leaves the build; a link
-// focused in the tucked-away bar brings the bar back
-await go(p, 0); await p.waitForTimeout(400);
-await p.focus('.hero .ctas a:last-child');
-let railHit = false;
-for (let i = 0; i < 5 && !railHit; i++) {
-  await p.keyboard.press('Tab');
-  railHit = await p.evaluate(() => !!document.activeElement.closest('.rail'));
-  if (await p.evaluate(() => !!document.activeElement.closest('#stars, #menu'))) break;
-}
-ok(railHit && await until(p, () => +getComputedStyle(document.querySelector('.rail')).opacity > .9, null, 2000), 'keyboard: Tab from the hero reaches the step rail, and it shows');
-await go(p, await buildY(p, 8.6));
-await p.evaluate(() => document.querySelector('.bar').classList.add('is-away'));
-await p.focus('.bar-links a'); await p.waitForTimeout(700);
-ok(await p.evaluate(() => document.querySelector('.bar').getBoundingClientRect().top > -2), 'keyboard: a focused link in the tucked-away bar brings the bar back');
-await p.evaluate(() => document.activeElement.blur());
-// step rail
-await p.evaluate(() => window.lenis.scrollTo(innerHeight * 2, { immediate: true, force: true })); await p.waitForTimeout(600);
-await p.click('.rail button[data-go="5"]');
-ok(await until(p, () => getComputedStyle(document.querySelector('.step[data-step="5"]')).opacity > .95), 'rail 05 shows Cornichons');
-// menu tabs, keyboard, toggle
-await p.evaluate(() => window.lenis.scrollTo(document.querySelector('#menu'), { immediate: true, force: true }));
-await until(p, () => Math.abs(document.querySelector('#menu').getBoundingClientRect().top) < 2);
-await p.click('#t-chicken'); await p.click('#t-burgers');
-ok(await until(p, () => !document.querySelector('#c-burgers').hidden && document.querySelector('#c-chicken').hidden), 'tab Burgers opens its panel');
-await p.focus('#t-burgers'); await p.keyboard.press('ArrowRight');
-ok(await until(p, () => document.activeElement.id === 't-legends' && !document.querySelector('#c-legends').hidden), 'arrow key moves to Legends');
-await p.click('.switch'); await p.waitForTimeout(900);
-ok(await p.evaluate(() => document.querySelector('#c-legends i').textContent.startsWith('CHF 25.50')), 'menu toggle: Special 20.00 + 5.50 = 25.50');
-ok(await p.evaluate(() => getComputedStyle(document.querySelector('#c-legends i .v')).opacity === '1'), 'prices stay visible after the menu toggle');
-await p.click('.switch'); await p.waitForTimeout(900);
-ok(await p.evaluate(() => getComputedStyle(document.querySelector('#c-legends i .v')).opacity === '1' && document.querySelector('#c-legends i').textContent.startsWith('CHF 20.00')), 'prices visible and back to 20.00 after a second toggle');
-await p.click('.switch'); await p.waitForTimeout(900);
-ok(await p.evaluate(() => document.querySelector('#c-kids i .v').textContent === 'CHF 13.00'), 'kids have no menu supplement');
-ok(await p.evaluate(() => { const t = document.querySelector('#t-legends'), r = document.querySelector('.tab-pill').getBoundingClientRect(), b = t.getBoundingClientRect(); return Math.abs(r.left - b.left) < 2 && Math.abs(r.width - b.width) < 2; }), 'tab pill sits under the selected tab');
-ok(await p.evaluate(() => getComputedStyle(document.querySelector('.panels')).height !== '0px' && !document.querySelector('.panels').getAnimations().length), 'panel height settles');
-// switching to a short tab must not leave the story pin stale (it used to engage 337 px late and snap)
-// every tab shows its prices (R2-1, R2-23)
-const priced = [];
-for (const id of await p.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(t => t.id))) {
-  await p.click('#' + id);
-  priced.push(await until(p, id => { const c = document.getElementById(document.getElementById(id).getAttribute('aria-controls')); const v = [...c.querySelectorAll('i .v, i')].filter(e => e.offsetParent); return !c.hidden && v.length && v.every(e => getComputedStyle(e).opacity === '1' && /\d/.test(e.textContent)) && !document.querySelector('.panels').getAnimations().length; }, id) ? '' : id);
-}
-ok(priced.every(x => !x), 'prices visible on every menu tab ' + priced.filter(Boolean).join(' '));
-await p.click('#t-desserts'); await p.waitForTimeout(1000);
-ok(await until(p, () => { const t = ScrollTrigger.getAll().find(t => t.pin && t.trigger.classList.contains('story-pin')); return Math.abs(t.start - (t.pin.parentElement.getBoundingClientRect().top + scrollY)) < 2; }), 'story pin still lines up after a tab switch');
-// jump straight to the bottom: one-shot reveals must still fire
-await p.evaluate(() => window.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true })); await p.waitForTimeout(900);
-ok(await p.evaluate(() => [...document.querySelectorAll('.star')].every(s => s.classList.contains('is-in'))), 'stars revealed after a jump to the bottom');
-ok(await p.evaluate(() => document.querySelector('.tv-inner').style.getPropertyValue('--scan') === '1.0000'), 'menu screen fully lit after a jump past it');
-ok(await p.evaluate(() => [...document.querySelectorAll('[data-rise]')].filter(e => e.getBoundingClientRect().bottom < innerHeight * .64).every(e => getComputedStyle(e).opacity === '1')), 'risen blocks are fully shown after a jump');
-ok(await p.evaluate(() => !!document.querySelector('.map iframe')), 'map iframe loaded');
-ok(await p.evaluate(() => document.querySelectorAll('[data-order]:not([hidden])').length === 0), 'no dead Commander button shown');
-// (R5) closing days: Thu 24 Dec 2026 at noon is a lunch service unless the day is listed closed; the next opening skips
-// every closed day, across the year's end too ("ouvre samedi", not "ouvre demain")
-ok(await p.evaluate(() => {
-  const s = (iso, closed = []) => { const r = window.__statusAt(iso, closed); return r.state + ' ' + r.sub.replace(/\u00a0/g, ' '); };
-  return [[s('2026-12-24T12:00:00+01:00'), "Ouvert jusqu'à 14:00"],
-    [s('2026-12-24T12:00:00+01:00', ['2026-12-24', '2026-12-25', '2026-12-26']), 'Fermé ouvre dimanche à 11:30'],
-    [s('2026-12-24T22:30:00+01:00'), 'Fermé ouvre demain à 11:30'],
-    [s('2026-12-23T22:00:00+01:00', ['2026-12-24']), 'Fermé ouvre vendredi à 11:30'],
-    [s('2026-12-31T23:00:00+01:00', ['2027-01-01']), 'Fermé ouvre samedi à 11:30'],
-    [s('2026-12-24T09:00:00+01:00'), 'Fermé ouvre à 11:30']].every(([a, b]) => a === b);
-}), 'closing days: the status skips them and names the day it opens');
-// (R5) the festival strip takes a tab stop only where it scrolls by itself: on wide screens the page's scroll drives it
-ok(await p.evaluate(() => !document.querySelector('.shots').hasAttribute('tabindex')), 'desktop: the festival strip takes no tab stop');
-// deep link
-p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-await p.goto(base + '#lieu', { waitUntil: 'load' }); await p.waitForTimeout(2500);
-const t = await near(p, '#lieu'); ok(Math.abs(t) < 4, `deep link #lieu lands at top (${t}px)`);
-// phone: the hero photo covers the screen through the dive (R2-4), the window clears the copy (R2-13), the reveal title
-// is not under the burger (R2-11)
-const m = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
-m.on('pageerror', e => errs.push(String(e)));
-await m.goto(base, { waitUntil: 'networkidle' }); await m.waitForTimeout(1200);
-ok(await m.evaluate(() => document.querySelector('.rim-g').getBoundingClientRect().bottom < document.querySelector('.hero-copy').firstElementChild.getBoundingClientRect().top), 'phone: the chicken clears the hero copy');
-const strip = [];
-for (const v of [1, 1.15, 1.3]) {
-  await go(m, await m.evaluate(v => window.__introY(v), v));
-  strip.push(await m.evaluate(() => Math.max(...['.hero-photo', '.hero-soft'].map(s => document.querySelector(s)).filter(e => +getComputedStyle(e).opacity > .01).map(e => { const r = e.getBoundingClientRect(); return Math.max(r.left, innerWidth - r.right); }))));
-}
-ok(strip.every(x => x <= 0.5), 'phone: hero photo covers both edges through the dive ' + strip.map(Math.round));
-await go(m, await buildY(m, 8.4));
-ok(await m.evaluate(() => document.querySelector('.reveal-title').getBoundingClientRect().top >= document.querySelector('.build-photo').getBoundingClientRect().bottom - 2), 'phone: the reveal title is clear of the burger');
-// phone: the cheddar's stream comes in from the top edge, it never starts in mid-air (R4-8): the canvas's top screen rows
-await until(m, () => document.documentElement.dataset.ready === '1', null, 30000);
-await go(m, await buildY(m, 6.45));
-ok(await m.evaluate(() => {
-  window.__burger.frame();
-  const c = document.querySelector('.build-3d'), r = c.getBoundingClientRect(), k = c.width / r.width, x = document.createElement('canvas');
-  x.width = c.width; x.height = 8; const g = x.getContext('2d');
-  g.drawImage(c, 0, Math.round(-r.top * k), c.width, 8, 0, 0, c.width, 8);
-  const d = g.getImageData(0, 0, c.width, 8).data; let n = 0;
-  for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] > 100 && d[i + 2] < 90) n++;
-  return n >= 6; }), 'phone: the cheddar stream starts at the top edge (u 6.45)');
-// (R5) phone: the festival strip scrolls by itself, so it takes a tab stop and the arrow keys scroll it
-{
-  const y = await m.evaluate(() => document.querySelector('.shots').getBoundingClientRect().top + window.lenis.scroll - 100);
-  await go(m, y); await m.focus('.shots'); await m.keyboard.press('ArrowRight'); await m.waitForTimeout(500);
-  ok(await m.evaluate(() => { const s = document.querySelector('.shots'); return s.tabIndex === 0 && document.activeElement === s && s.scrollLeft > 0; }), 'phone: the festival strip scrolls with the arrow keys');
-}
-// (R5) phone dock: the longest status ("ouvre demain à 11:30", after closing) leaves both buttons inside the dock, from
-// 360 px (most Androids) up; on one line it pushed "Itinéraire" past the edge of a 390 px screen
-{
-  const fit = [];
-  for (const w of [360, 390, 414]) {
-    const d = await (await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true })).newPage();
-    await d.goto(base, { waitUntil: 'load' }); await d.waitForTimeout(500);
-    fit.push(await d.evaluate(async () => {
-      const k = document.querySelector('.dock'), last = k.querySelector('a:last-child');
-      k.classList.add('is-on'); k.style.transition = 'none';
-      k.querySelector('.st-state').textContent = 'Fermé'; k.querySelector('.st-next').textContent = 'ouvre demain à\u00a011:30';
-      await new Promise(r => requestAnimationFrame(r));
-      const kr = k.getBoundingClientRect(), lr = last.getBoundingClientRect(), s = k.querySelector('.status').getBoundingClientRect();
-      return lr.right <= kr.right - 4 && kr.right <= innerWidth && s.height < 32 ? '' : `${innerWidth}px: ${Math.round(lr.right)}/${Math.round(kr.right)}, status ${Math.round(s.height)}px tall`;
-    }));
-    await d.context().close();
-  }
-  ok(fit.every(x => !x), 'phone dock: both buttons fit, status on two lines (360, 390, 414 px) ' + fit.filter(Boolean).join('; '));
-}
-// slow link (R3-7): at 1.5 Mbit/s, the stage never shows the finished burger before step 07, and is never empty: until the
-// 3D is ready (window.__burger, set once its photos are in) the fillet still stands in for it
-{
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), sp = await ctx.newPage(), cdp = await ctx.newCDPSession(sp);
-  // (R4-10: once the 3D is ready, the still fades out over a few frames, it does not vanish; R5: sampled every frame, not
-  // once at 150 ms, which a slow GPU's first shader compile could swallow whole before the fade had started)
-  await ctx.addInitScript(() => addEventListener('burger-ready', () => {
-    const s = document.querySelector('.build-still'), t0 = performance.now(), seen = [];
-    const f = () => { seen.push(+getComputedStyle(s).opacity); if (seen.at(-1) > .001 && performance.now() - t0 < 4000) requestAnimationFrame(f); else window.__fade = seen; };
-    requestAnimationFrame(f);
-  }));
-  await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.5e6 / 8, uploadThroughput: .75e6 / 8 });
-  const t0 = Date.now(); await sp.goto(base, { waitUntil: 'domcontentloaded' });
-  const finished = [], empty = [], full = []; let n = 0, ready3d = 0;
-  for (const T of [1, 3, 10, 16]) {
-    await sp.waitForTimeout(Math.max(0, T * 1000 - (Date.now() - t0)));
-    for (const u of [1, 2.5, 5]) {
-      const st = await sp.evaluate(u => {
-        if (!window.__buildY || !window.lenis) return null;   // (the page's scripts are not in yet: nothing to scroll)
-        window.lenis.scrollTo(window.__buildY(u), { immediate: true, force: true }); ScrollTrigger.update();
-        const ph = document.querySelector('.build-photo'), still = document.querySelector('.build-still'), c = document.querySelector('.build-3d');
-        const vis = e => e && +getComputedStyle(e).opacity > .9 && getComputedStyle(e).visibility !== 'hidden';
-        const sr = still.getBoundingClientRect(), sv = vis(still) && still.complete && still.naturalWidth > 0;
-        return { full: sv ? sr.width >= innerWidth && sr.height >= innerHeight : null, photo: +getComputedStyle(ph).opacity > .05 && ph.complete && ph.naturalWidth > 0,
-          content: (!!window.__burger && document.documentElement.dataset.ready === '1' && vis(c)) || (vis(still) && still.complete && still.naturalWidth > 0) };
-      }, u);
-      if (!st) continue; n++; ready3d += await sp.evaluate(() => +!!window.__burger);
-      if (st.photo) finished.push(`${T}s/u${u}`);
-      if (st.full !== null) full.push(st.full);
-      if (!st.content && T >= 3) empty.push(`${T}s/u${u}`);
+const base = process.argv[2], b = await launch(['--use-mock-keychain', '--password-store=basic']);
+let fails = 0; const errs = [];
+const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+const open = async (o = {}, path = '', init) => {
+  const c = await b.newContext({ viewport: { width: 1440, height: 900 }, ...o }), p = await c.newPage();
+  p.on('pageerror', e => errs.push(path + ' ' + e)); p.on('response', r => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
+  if (init) await init(p);
+  await p.goto(base + path, { waitUntil: 'load' }); await p.waitForTimeout(700); return p;
+};
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+// (wait for a state, not a fixed time: under load a fixed wait is what makes checks flaky)
+const until = (p, fn, arg, ms = 6000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 80 }).then(() => true, () => false);
+const go = async (p, y) => { await p.evaluate(y => { const v = typeof y === 'number' ? y : eval(y); lenis.scrollTo(v, { immediate: true, force: true }); ScrollTrigger.update(); }, y); await p.waitForTimeout(250); };
+const top = s => `document.querySelector('${s}').getBoundingClientRect().top + scrollY`;
+const atTop = (p, s) => until(p, s => Math.abs(document.querySelector(s).getBoundingClientRect().top) < 4, s);
+
+const parts = {
+  async structure() {
+    const p = await open();
+    ok(await p.evaluate(() => { const a = document.querySelector('body > a'); return a.matches('.skip') && !!document.querySelector(a.getAttribute('href')); }), 'skip link first, with a target');
+    ok(await p.evaluate(() => document.querySelectorAll('h1').length === 1 && document.querySelector('main :is(h2, h3)').tagName === 'H2'), 'one H1, and an H2 before the first H3');
+    ok(await p.evaluate(() => [...document.querySelectorAll('a')].filter(a => /Commander/.test(a.textContent)).every(a => a.href.startsWith('https://www.ubereats.com/ch/store/poulet-secret-neuchatel/') && a.rel === 'noopener')), 'every Commander goes to their Uber Eats page');
+    // the prices printed around the page are the menu's own
+    ok(await p.evaluate(() => { const row = n => +[...document.querySelectorAll('#menu li')].find(l => l.querySelector('b').textContent.startsWith(n)).querySelector('i').dataset.p, num = e => parseFloat(e.textContent);
+      return [...document.querySelectorAll('.bp')].every(x => num(x.querySelector('.p')) === row(x.querySelector('h3').textContent) && num({ textContent: x.querySelector('.alt').textContent.replace(/[^\d.]/g, '') }) === row(x.querySelector('h3').textContent) + 7)
+        && num(document.querySelector('.secret .p')) === row('Raclette') && [...document.querySelectorAll('.star')].every(s => num(s.querySelector('.p')) === row(s.querySelector('h3').textContent.replace('Burger ', ''))); }), 'burgers, special and stars show the menu\'s prices');
+    const ld = await p.evaluate(() => JSON.parse(document.querySelector('[type="application/ld+json"]').textContent));
+    ok(ld.hasMenu.hasMenuSection.flatMap(s => s.hasMenuItem).length === await p.evaluate(() => document.querySelectorAll('#menu .items li').length) && ld.openingHoursSpecification.length === 12, 'structured data: every dish and every opening slot');
+    ok(await p.evaluate(() => {
+      const s = (iso, closed = []) => { const r = window.__statusAt(iso, closed); return r.state + ' ' + r.sub.replace(/\u00a0/g, ' '); };
+      return [[s('2026-12-24T12:00:00+01:00'), "Ouvert jusqu'à 14:00"], [s('2026-12-24T12:00:00+01:00', ['2026-12-24', '2026-12-25', '2026-12-26']), 'Fermé ouvre dimanche à 11:30'],
+        [s('2026-12-24T22:30:00+01:00'), 'Fermé ouvre demain à 11:30'], [s('2026-12-23T22:00:00+01:00', ['2026-12-24']), 'Fermé ouvre vendredi à 11:30'],
+        [s('2026-12-31T23:00:00+01:00', ['2027-01-01']), 'Fermé ouvre samedi à 11:30'], [s('2026-12-24T09:00:00+01:00'), 'Fermé ouvre à 11:30']].every(([a, b]) => a === b); }), 'live status, closing days included');
+    ok(await p.evaluate(() => document.querySelectorAll('.hours [data-today]').length === 1), 'hours: one day marked as today');
+  },
+  async scene() {
+    const p = await open();
+    await go(p, '__burgerY(1, .7)');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.hero-copy a')].every(a => getComputedStyle(a).visibility === 'hidden')), 'hero links are gone behind the burgers');
+    ok(await p.evaluate(() => { const v = [...document.querySelectorAll('.bp')].map(x => getComputedStyle(x).visibility === 'visible'); return v[1] && v.filter(Boolean).length === 1; }), 'one burger on screen at a time');
+    ok(await p.evaluate(() => { const c = document.querySelectorAll('.bp')[1], y = s => c.querySelector(s).getBoundingClientRect(); return y('.crown').top < y('.fill').top - 60 && y('.base').top > y('.fill').top + 40 && [...c.querySelectorAll('.pt')].every(t => +t.style.getPropertyValue('--k') > .98); }), 'the Spicy is open, every ingredient labelled');
+    // labels never run into each other, the price, or off the screen, at the widths laptops have
+    for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768], [1920, 1080]]) {
+      await p.setViewportSize({ width: w, height: h }); await until(p, w => document.querySelector('.intro-pin').offsetWidth === w, w); await p.waitForTimeout(300);
+      const bad = [];
+      for (let i = 0; i < 5; i++) { await go(p, `__burgerY(${i}, .75)`); bad.push(...await p.evaluate(i => { const x = document.querySelectorAll('.bp')[i], r = [...x.querySelectorAll('.pt b, .bp-buy .p')].map(e => [e.textContent, e.getBoundingClientRect()]);
+        return r.flatMap(([t, a], k) => [...(a.left < 4 || a.right > innerWidth - 4 ? [t + ' off screen'] : []), ...r.slice(k + 1).filter(([, c]) => a.left < c.right && c.left < a.right && a.top + 2 < c.bottom && c.top + 2 < a.bottom).map(([u]) => t + ' / ' + u)]); }, i)); }
+      ok(!bad.length, `labels clear of each other at ${w}×${h} ` + bad.join(', '));
     }
-  }
-  ok(n >= 9 && !finished.length, `slow link: no finished-burger photo before step 07 (${n} samples, 3D ready in ${ready3d}) ` + finished.join(' '));
-  ok(!empty.length, 'slow link: the stage is never empty (still, then 3D) ' + empty.join(' '));
-  ok(full.length > 0 && full.every(Boolean), `slow link: the still is the whole frame (set and all), not a lone fillet (${full.length} samples)`);
-  const fade = await until(sp, () => window.__fade !== undefined, null, 40000) ? await sp.evaluate(() => window.__fade) : null;
-  const mid = fade ? fade.filter(v => v > .05 && v < .95).length : 0;
-  ok(fade && fade[0] > .95 && mid >= 2 && fade.at(-1) < .05, `slow link: the 3D comes in under a fading still, no pop (${fade ? fade.length : 0} frames, ${mid} mid-fade)`);
-  await ctx.close();
-}
-// reduced motion: static page, everything readable
-const rm = await (await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
-await rm.goto(base, { waitUntil: 'networkidle' }); await rm.waitForTimeout(800);
-ok(await rm.evaluate(() => !document.documentElement.classList.contains('motion') && getComputedStyle(document.querySelector('.build-photo')).opacity === '1' && getComputedStyle(document.querySelector('.step')).visibility === 'visible'), 'reduced motion: static build with photo and all steps');
-ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
-await b.close();
+    await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(400);
+    await p.click('.rail button:nth-child(4)');
+    ok(await until(p, () => document.querySelectorAll('.rail button')[3].hasAttribute('aria-current') && getComputedStyle(document.querySelectorAll('.bp')[3]).visibility === 'visible'), 'rail: MCB shows the MCB');
+    await go(p, 0); await p.focus('.hero .ctas a:last-child'); let hit = false;
+    for (let i = 0; i < 4 && !hit; i++) { await p.keyboard.press('Tab'); hit = await p.evaluate(() => !!document.activeElement.closest('.rail')); }
+    ok(hit && await until(p, () => +getComputedStyle(document.querySelector('.rail')).opacity > .9), 'keyboard: Tab from the hero reaches the rail, and it shows');
+  },
+  async jumps() {
+    const p = await open();
+    await p.click('.hero .ctas a[href="#menu"]'); await p.waitForTimeout(350);
+    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.curtain')).clipPath !== 'inset(100% 0px 0px)'), 'a long jump draws the curtain');
+    ok(await atTop(p, '#menu') && await until(p, () => /100%/.test(getComputedStyle(document.querySelector('.curtain')).clipPath)), 'it lands on the menu and the curtain clears');
+    for (const s of ['#histoire', '#lieu', '#menu']) { await p.click(`.bar-links a[href="${s}"]`); ok(await atTop(p, s), `nav ${s} lands at the top`); await p.waitForTimeout(700); }
+    await p.evaluate(() => document.querySelector('.bar').classList.add('is-away')); await p.focus('.bar-links a');
+    ok(await until(p, () => document.querySelector('.bar').getBoundingClientRect().top > -2), 'keyboard: a focused link brings the bar back');
+    await go(p, 'document.documentElement.scrollHeight'); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => document.querySelector('.tv-inner').style.getPropertyValue('--scan') === '1.0000' && [...document.querySelectorAll('[data-rise]')].filter(e => e.getBoundingClientRect().bottom < innerHeight * .6).every(e => getComputedStyle(e).opacity === '1')), 'everything is shown after a jump to the bottom');
+    const d = await open({}, '#lieu'); ok(await atTop(d, '#lieu'), 'deep link #lieu lands at the top');
+  },
+  async menu() {
+    const p = await open(); await go(p, top('#menu'));
+    const priced = [];
+    for (const id of await p.evaluate(() => [...document.querySelectorAll('.tabs [role=tab]')].map(t => t.id))) {
+      await p.click('#' + id);
+      if (!await until(p, id => { const c = document.getElementById(document.getElementById(id).getAttribute('aria-controls')), v = [...c.querySelectorAll('i .v')]; return !c.hidden && v.length && v.every(e => /\d/.test(e.textContent)) && document.querySelectorAll('.panel:not([hidden])').length === 1 && !document.querySelector('.panels').getAnimations().length; }, id)) priced.push(id);
+    }
+    ok(!priced.length, 'every tab opens with its prices ' + priced);
+    await p.focus('#t-chicken'); await p.keyboard.press('ArrowRight');
+    ok(await until(p, () => document.activeElement.id === 't-legends' && !document.querySelector('#c-legends').hidden), 'arrow key moves to the next tab');
+    ok(await until(p, () => { const r = document.querySelector('.tab-pill').getBoundingClientRect(), t = document.querySelector('#t-legends').getBoundingClientRect(); return Math.abs(r.left - t.left) < 2 && Math.abs(r.width - t.width) < 2; }), 'the red pill sits under the open tab');
+    const price = (s, v) => until(p, ([s, v]) => document.querySelector(s).textContent === v && getComputedStyle(document.querySelector(s)).opacity === '1', [s, v]);
+    await p.click('.switch:has([data-menu-toggle])'); ok(await price('#c-legends i .v', 'CHF 29.00'), 'en menu: Special 22 + 7 = 29');
+    await p.click('#t-chicken'); ok(await price('#c-chicken li i .v', 'CHF 19.50') && await until(p, () => document.querySelector('.board-photo img:last-child').src.endsWith('wmenu.webp')), 'en menu: 3 wings 9.50 + 10 = 19.50, and the plate shows the full meal');
+    await p.click('#t-kids'); ok(await price('#c-kids i .v', 'CHF 14.00'), 'kids: no supplement');
+    await p.click('.switch:has([data-menu-toggle])'); await p.click('#t-burgers'); ok(await price('#c-burgers i .v', 'CHF 17.00'), 'back to the single prices');
+    await p.waitForTimeout(700); await p.hover('#c-burgers li:nth-child(5)');
+    ok(await until(p, () => { const i = document.querySelectorAll('.board-photo img'); return i.length === 1 && i[0].src.endsWith('bbq.webp'); }), 'the plate follows the pointer');
+    await p.click('.switch:has([data-alg-toggle])');
+    ok(await until(p, () => { const a = document.querySelector('#c-burgers .alg'); return a.offsetHeight > 10 && a.textContent === 'Allergènes : Gluten, Œuf, Lait, Moutarde'; }), 'allergens open under the dishes');
+    await p.waitForTimeout(600);
+    ok(await until(p, () => { const t = ScrollTrigger.getAll().find(t => t.pin && t.trigger.classList.contains('story-pin')); return Math.abs(t.start - (t.pin.parentElement.getBoundingClientRect().top + scrollY)) < 2; }), 'the story still lines up after the menu changed height');
+    await go(p, top('#avis')); await p.click('#qt3');
+    ok(await until(p, () => getComputedStyle(document.querySelector('#q3')).visibility === 'visible' && getComputedStyle(document.querySelector('#q0')).visibility === 'hidden'), 'reviews: Marek speaks, Elias leaves');
+    await p.keyboard.press('ArrowRight'); ok(await until(p, () => document.activeElement.id === 'qt4'), 'reviews: arrow keys');
+  },
+  // the first screen comes in before the burgers' layers, and phones take the small chicken; by the time one scrolls there they are in
+  async weight() {
+    for (const [c, max] of [[{}, 650], [{ ...PHONE, deviceScaleFactor: 3 }, 460]]) {
+      const p = await open(c), kb = await p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return performance.getEntriesByType('resource').filter(e => e.startTime < n.loadEventStart).reduce((s, e) => s + (/\.(js|css)/.test(e.name) ? e.encodedBodySize / 3 : e.encodedBodySize), n.encodedBodySize / 4) / 1000; });
+      ok(kb < max, `first screen${c.isMobile ? ', phone' : ''}: ${Math.round(kb)} KB before load (max ${max})`);
+      await go(p, '__burgerY(0, .75)'); ok(await until(p, () => [...document.querySelectorAll('.bp .ly img')].every(i => i.complete && i.naturalWidth)), 'then every burger layer is in');
+    }
+  },
+  // 1 January 2027: the Raclette is over
+  async dates() {
+    const at = iso => async p => { await p.clock.install({ time: new Date(iso) }); await p.clock.resume(); };
+    const p = await open({}, '', at('2027-01-01T12:00:00+01:00'));
+    ok(await p.evaluate(() => !document.querySelector('#secret') && !/Raclette/.test(document.querySelector('#menu').textContent) && document.querySelectorAll('#c-burgers li').length === 5), 'past its date, the special and its menu row are gone');
+    await go(p, top('#stars')); ok(await p.evaluate(() => +document.querySelector('#burgers').style.getPropertyValue('--ho') === 1), 'and the stars follow the burgers');
+    const q = await open({}, '', at('2026-12-31T23:59:58+01:00')); await go(q, top('#secret'));
+    ok(await q.evaluate(() => document.querySelector('.count').textContent.includes('00jours')), 'the last seconds are counted');
+    ok(await until(q, () => !document.querySelector('#secret'), null, 5000), 'and at midnight it leaves an open page');
+  },
+  async languages() {
+    const p = await open(); await go(p, top('#stars'));
+    await p.evaluate(() => document.querySelector('.bar').classList.remove('is-away')); await p.click('.bar .lang a[lang=de]');
+    ok(await p.waitForURL('**/de/', { timeout: 6000 }).then(() => true, () => false) && await until(p, () => document.documentElement.lang === 'de' && window.lenis && !document.documentElement.classList.contains('covered')), 'DE opens /de/ and uncovers');
+    ok(await until(p, () => Math.abs(document.querySelector('#stars').getBoundingClientRect().top) < 60), 'on the section it was left at');
+    ok(await p.evaluate(() => !/Commander|Le menu|en menu|Fermé|Ouvert/.test(document.body.innerText)), 'no French left on the German page');
+    const e = await open(PHONE, 'en/'); ok(await e.evaluate(() => document.documentElement.lang === 'en' && !/Commander|Le menu|en menu|Fermé|Ouvert|Bestellen/.test(document.body.innerText)), 'nor on the English one');
+    for (const [path, w] of [['', 360], ['de/', 360], ['en/', 390], ['', 768]]) {
+      const m = await open({ ...PHONE, viewport: { width: w, height: 800 } }, path);
+      const wide = await m.evaluate(() => [...document.querySelectorAll('main *, footer *, .dock *')].filter(x => { const r = x.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !x.closest('.shots, .marquee, .hero, .burgers, .tabs, .map, .star-cut, svg'); }).map(x => x.className || x.tagName).slice(0, 4));
+      ok(!wide.length, `/${path} at ${w} px: nothing runs off the side ` + wide.join(', ')); await m.context().close();
+    }
+  },
+  async phone() {
+    const m = await open(PHONE);
+    for (const [w, h, l] of [[390, 844, ''], [360, 640, ''], [360, 640, 'de/'], [390, 664, 'en/']]) { const f = await open({ ...PHONE, viewport: { width: w, height: h } }, l);
+      ok(await f.evaluate(() => { const c = document.querySelector('.hero-copy'), y = [...c.querySelectorAll('.ctas a')].map(a => Math.round(a.getBoundingClientRect().top)); return document.querySelector('.rim-g').getBoundingClientRect().bottom < c.firstElementChild.getBoundingClientRect().top && new Set(y).size === 1; }), `phone ${w}×${h} /${l}: the chicken clears the copy, buttons on one row`); await f.context().close(); }
+    const cover = []; for (const v of [.9, 1.1, 1.3, 1.5]) { await go(m, `__introY(${v})`); cover.push(await m.evaluate(() => { const r = document.querySelector('.hero-photo').getBoundingClientRect(); return Math.max(r.left, innerWidth - r.right, r.top, innerHeight - r.bottom); })); }
+    ok(cover.every(x => x <= .5), 'phone: the photo covers the screen through the dive');
+    for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) {
+      const f = await open({ ...PHONE, viewport: { width: w, height: h } }), bad = [];
+      for (let i = 0; i < 5; i++) { await go(f, `__burgerY(${i}, .75)`); bad.push(...await f.evaluate(i => { const x = document.querySelectorAll('.bp')[i], q = s => x.querySelector(s).getBoundingClientRect(); return [q('.base img').bottom > q('.bp-desc').top + 4 && 'base over text', q('.bp-desc').bottom > q('.bp-buy').top && 'text over price', q('.bp-buy').bottom > innerHeight && 'price off screen'].filter(Boolean).map(t => i + ' ' + t); }, i)); }
+      ok(!bad.length, `phone ${w}×${h}: burger, text and price each have their room ` + bad.join(', ')); await f.context().close();
+    }
+    await go(m, '__burgerY(4, .75)'); await m.waitForTimeout(900);
+    ok(await m.evaluate(() => document.querySelector('.dock').getBoundingClientRect().top >= innerHeight), 'phone: no second Commander over the burgers');
+    await go(m, top('#stars')); ok(await until(m, () => document.querySelector('.dock').getBoundingClientRect().bottom <= innerHeight), 'phone: the dock comes in after them');
+    const fit = []; for (const w of [360, 390]) { await m.setViewportSize({ width: w, height: 800 }); await m.waitForTimeout(300); fit.push(await m.evaluate(async () => { const k = document.querySelector('.dock'); k.querySelector('.st-state').textContent = 'Fermé'; k.querySelector('.st-next').textContent = 'ouvre demain à\u00a011:30'; await new Promise(r => requestAnimationFrame(r));
+      return k.querySelector('a:last-child').getBoundingClientRect().right <= k.getBoundingClientRect().right - 4 && k.querySelector('.status').getBoundingClientRect().height < 34; })); }
+    ok(fit.every(Boolean), 'phone: the dock holds the longest status');
+    await go(m, `${top('.shots')} - 100`); await m.focus('.shots'); await m.keyboard.press('ArrowRight');
+    ok(await until(m, () => document.querySelector('.shots').scrollLeft > 0), 'phone: the festival strip scrolls with the arrow keys');
+  },
+  async still() {
+    const p = await open({ reducedMotion: 'reduce' });
+    ok(await p.evaluate(() => !document.documentElement.classList.contains('motion') && [...document.querySelectorAll('.bp')].every(x => getComputedStyle(x).visibility === 'visible' && x.offsetHeight >= 560 && getComputedStyle(x.querySelector('.bp-desc')).opacity === '1')), 'reduced motion: five still posters, nothing hidden');
+    await p.click('.bar-links a[href="#menu"]'); ok(await atTop(p, '#menu'), 'reduced motion: links still land');
+    await p.click('.lang a[lang=en]'); ok(await p.waitForURL('**/en/', { timeout: 5000 }).then(() => true, () => false), 'reduced motion: the language switch works');
+    const n = await open({ javaScriptEnabled: false }); ok(await n.locator('.bp-desc').first().isVisible() && await n.locator('#q5').isVisible(), 'without scripts: burgers and all the reviews are there');
+  },
+};
+const only = process.argv.slice(3);
+await Promise.all(Object.entries(parts).filter(([k]) => !only.length || only.includes(k)).map(([k, f]) => f().catch(e => ok(false, `${k} stopped: ${String(e).split('\n')[0]}`))));
+ok(!errs.length, 'no page errors, nothing missing ' + [...new Set(errs)].slice(0, 5).join(' | '));
+console.log(fails ? fails + ' failed' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);
