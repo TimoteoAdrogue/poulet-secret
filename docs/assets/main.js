@@ -78,7 +78,7 @@
     frame.classList.toggle('is-off', !name);
     if (!name) return;
     li.classList.add('is-on');
-    if (frame.dataset.on === name) return;
+    if (frame.dataset.on === name || !frame.offsetWidth) return; // (phones show each photo in its row instead)
     frame.dataset.on = name;
     const next = img.cloneNode();
     next.loading = 'eager'; // (off the page, a lazy image never loads)
@@ -212,8 +212,7 @@
   /* ---------------------------------------------------------------- motion (skipped for reduced motion: the static layout is the page) */
   if (reduce || !window.gsap || !window.ScrollTrigger) {
     document.documentElement.classList.remove('covered');
-    addEventListener('resize', window.__heroRest);
-    addEventListener('scroll', () => $('.dock').classList.toggle('is-on', scrollY > innerHeight), { passive: true });
+    addEventListener('scroll', () => { $('.dock').classList.toggle('is-on', scrollY > innerHeight); $('.bar').classList.toggle('is-solid', scrollY > 40); }, { passive: true });
     if (lastSpot) addEventListener('load', () => scrollTo(0, spotY(lastSpot)));
     return;
   }
@@ -240,7 +239,7 @@
     holdBar = performance.now() + d * 1000 + 300;
     lenis ? lenis.scrollTo(y, { duration: d, easing: eio }) : window.scrollTo({ top: y, behavior: 'smooth' });
   };
-  const jump = t => jumpY(t === document.body ? 0 : t.getBoundingClientRect().top + nowY());
+  const jump = t => jumpY(t === document.body ? 0 : t.matches('.bp') ? window.__burgerY($$('.bp').indexOf(t), .62) : t.getBoundingClientRect().top + nowY());
   function jumpY(y) {
     if (Math.abs(y - nowY()) < innerHeight * 1.8) return glide(y);
     holdBar = performance.now() + 1600;
@@ -268,111 +267,122 @@
 
   const mobile = () => innerWidth < 900;
 
-  /* HERO: the logo is a window onto a pile of their fried chicken, on black. Scrolling dollies in through it, onto one
-     piece; the crust goes soft and its gold becomes the first burger's wall */
-  const holeG = $('.hole-g'), rimG = $('.rim-g'), photo = $('.hero-photo'), soft = $('.hero-soft'), copy = $('.hero-copy'), cue = $('.scroll-cue');
-  const F = { x: 846, y: 1186 }, S_MAX = 12;
-  const HP = { x: .42, y: .74 }; // the piece the dive ends on, in hero-chicken.webp (normalised)
+  /* what a scroll writes goes through here: a value that has not changed is not written again, so a held burger costs nothing */
+  const seen = new WeakMap();
+  const set = (el, prop, v) => {
+    let m = seen.get(el); if (!m) seen.set(el, m = {});
+    if (m[prop] === v) return;
+    m[prop] = v; prop[0] === '-' ? el.style.setProperty(prop, v) : el.style[prop] = v;
+  };
+  const px = n => n.toFixed(1) + 'px';
+
+  /* HERO: one progress value v, in screen heights. The title leaves at the page's own pace, the sun grows into the first
+     wall, the side burgers go past the camera, and the middle one, which is that wall's own burger, rises into its place */
+  const hero = $('.hero'), sun = $('.sun'), sunIn = $('.sun-in'), rows = $$('.hero-title').map(t => $$('.row', t)), copy = $('.hero-copy'), crew = $$('.crew a');
+  const SUN = .86, RISE = .98, inn = { sun: 0, b: crew.map(() => 0) }; // (inn: the entrance, 0 to 1)
   let G = {};
   function heroGeo() {
-    // the resting frame (inline script in the page): window size and place, and the photo's scale behind it
-    const { vw, vh, m, h0, k, w0, cx, top, D, k0 } = window.__heroRest();
-    const ox = (vw - D) / 2, oy = (vh - D) / 2, bx = ox + HP.x * D, by = oy + HP.y * D, mx = vw / 2, my = vh / 2;
-    // the end scale keeps the photo covering the screen with the piece at its centre
-    const sc1 = 1.02 * Math.max(1.5, mx / (bx - ox), (vw - mx) / (ox + D - bx), my / (by - oy), (vh - my) / (oy + D - by));
-    G = { vw, vh, m, k, ox, oy, D, fs0: { x: cx - w0 / 2 + k * F.x, y: top + k * F.y }, pc: { x: cx - mx, y: top + h0 / 2 - my }, k0, b: { x: bx, y: by }, sc1 };
+    document.documentElement.style.setProperty('--hw', hero.clientWidth + 'px');
+    const W = hero.clientWidth, H = hero.offsetHeight, L = $('.intro-pin').offsetHeight, r = sun.offsetWidth / 2, cy = sun.offsetTop + r, c = $('.c0'), b = bps[0].bur;
+    G = { W, H, L, dy: L / 2 - cy, s1: 1.02 * Math.hypot(W / 2, L / 2) / r, title: rows[0][1].parentNode.offsetTop + rows[0][1].parentNode.offsetHeight,
+      s0: c.offsetWidth / b.offsetWidth, y0: c.offsetTop + c.offsetHeight / 2 - b.offsetTop, x: crew.map(a => a.offsetLeft + a.offsetWidth / 2 - W / 2) };
   }
-  // p: the dive (0-1), h: the hand-off (0-1); one transform for the photo and its blurred twin
-  function heroAt(p, h) {
-    const z = eio(seg(p, .04, .9)), s = Math.exp(Math.log(S_MAX) * z), c = eio(seg(p, .2, .86));
-    const fx = lerp(G.fs0.x, G.vw / 2, c), fy = lerp(G.fs0.y, G.vh / 2, c), a = G.k * s;
-    const m = `matrix(${a} 0 0 ${a} ${fx - a * F.x} ${fy - a * F.y})`;
-    holeG.setAttribute('transform', m);
-    rimG.setAttribute('transform', m);
-    // the rim stays lit while its outline is on screen
-    rimG.style.opacity = 1 - seg(s, 2, 3.6);
-    rimG.style.visibility = s > 3.6 ? 'hidden' : '';
-    // the dolly: one continuous curve, no plateau
-    const sc = lerp(G.k0, 1, eio(seg(p, .03, .55))) * lerp(1, G.sc1, eio(seg(p, .25, 1))) * lerp(1, 1.25, h);
-    const d = eio(seg(p, .2, 1));
-    let tx = lerp(G.pc.x, -sc * (G.b.x - G.vw / 2), d), ty = lerp(G.pc.y, -sc * (G.b.y - G.vh / 2), d);
-    // once the window is wider than the photo's margin, the photo always covers the screen: no edge ever shows
-    const cov = seg(s, 1.4, 2.4), fit = (t, o, size, v) => { const lo = v / 2 - sc * (o + size - v / 2), hi = -v / 2 - sc * (o - v / 2); return sc * size < v ? t : lerp(t, clamp(t, lo, hi), cov); };
-    tx = fit(tx, G.ox, G.D, G.vw); ty = fit(ty, G.oy, G.D, G.vh);
-    photo.style.transform = soft.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`;
-    soft.style.opacity = seg(h, 0, .5);
-    const o = seg(p, 0, .22);
-    copy.style.opacity = 1 - o;
-    copy.style.translate = `${-60 * eout(o)}px 0`;
+  const beat = (t, i) => Math.sin(t * 2.6 + i * 1.9); // the line-up sways like the front row of a festival
+  function heroAt(v, t = 0) {
+    const on = v < SUN;
+    set(hero, 'visibility', on ? '' : 'hidden');
+    set(bps[0].el, 'background', on ? 'transparent' : ''); // (the sun is this wall until it fills the screen)
+    const calm = 1 - seg(v, 0, .3), up = iq(seg(v, 0, RISE)), b = bps[0].bur;
+    set(b, 'translate', `0 calc(-50% + ${px(lerp(G.y0, 0, up) + (1 - inn.b[0]) * G.H * .5 + beat(t, 0) * 4 * calm)})`);
+    set(b, 'scale', lerp(G.s0, 1, up).toFixed(4));
+    if (!on) return;
+    const g = iq(seg(v, .02, SUN - .02)), s = lerp(1, G.s1, g), dy = G.dy * g + (1 - inn.sun) * G.H * .5;
+    set(sun, 'transform', `translate3d(0,${px(dy)},0) scale(${s.toFixed(4)})`);
+    set(sunIn, 'transform', `scale(${(1 / s).toFixed(5)}) translate3d(0,${px(-dy)},0)`);
+    rows.forEach(r => r.forEach((el, i) => set(el, 'transform', `translate3d(0,${px(-Math.min(v * (i ? 1 : 1.12), 1) * G.H)},0)`)));
+    const o = seg(v, .04, .24);
+    set(copy, 'opacity', (1 - o).toFixed(3));
+    set(copy, 'transform', `translate3d(0,${px(-v * G.H * .5)},0)`);
     // what has faded out is gone: no click, no focus on the hero's links behind the burgers
-    copy.style.visibility = o >= .98 ? 'hidden' : '';
-    cue.style.opacity = 1 - seg(p, 0, .05);
-    cue.style.visibility = p >= .05 ? 'hidden' : '';
+    set(copy, 'visibility', o >= .98 ? 'hidden' : '');
+    crew.forEach((a, i) => {
+      const z = seg(v, 0, .66), k = z * z, side = Math.sign(G.x[i]);
+      set(a, 'visibility', z < 1 && !(i === 0 && v > .3) ? '' : 'hidden');
+      set(a, 'transform', `translate3d(${px(side * k * G.W * .62)},${px((1 - inn.b[i]) * G.H * .45 - k * G.H * .1 + beat(t, i) * 5 * calm)},0) rotate(${(beat(t + .4, i) * .7 * calm + side * k * 14).toFixed(2)}deg) scale(${(1 + k * .5).toFixed(4)})`);
+    });
   }
 
   /* BURGERS: one progress value (in screen heights) drives every layer, so jumps and reversals stay exact.
      Each one: its wall rises over the last, the filling and the bun drop onto the base, a beat closed, then it opens on
      its ingredients and stays open until the next wall covers it */
-  const bps = $$('.bp').map(el => ({ el, inn: $('.bp-in', el), name: $('.bp-name', el), bur: $('.burger', el), crown: $('.crown', el), fill: $('.fill', el), base: $('.base', el), pts: $$('.pt', el), desc: $('.bp-desc', el), buy: $('.bp-buy', el) }));
-  const rail = $('.rail'), railB = $$('.rail button'), stage = $('.burgers');
-  const DIVE = 1.3, HAND = [1.15, 1.6], R0 = 1.85, SPAN = 1.35, IN = .6;
+  const bps = $$('.bp').map(el => ({ el, fg: el.style.getPropertyValue('--fg'), bg: el.style.getPropertyValue('--bg'), dome: $('.dome', el), dim: $('.dim', el), inn: $('.bp-in', el), name: $('.bp-name', el), bur: $('.burger', el), crown: $('.crown', el), fill: $('.fill', el), base: $('.base', el), pts: $$('.pt', el), desc: $('.bp-desc', el), buy: $('.bp-buy', el) }));
+  const rail = $('.rail'), railB = $$('.rail button'), bars = $$('.rail s'), theme = $('meta[name=theme-color]');
+  const R0 = 1.08, SPAN = 1.35, IN = .6;
   const rest = i => R0 + i * SPAN, TOTAL = rest(bps.length - 1) + .95;
   const iq = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const pct = n => n.toFixed(2) + '%';
   // the three layers: pf/pc how far the filling and the bun still are from landing, o how open the burger is, sq the squash
   function layers(b, pf, pc, o, sq) {
     // (percentages of the frame, which is 1200 wide by ~850: the same opening at every size)
-    b.crown.style.transform = `translateY(${pct(-pc * 95 - o * 21)}) rotate(${(pc * -9 - o * 3).toFixed(2)}deg)`;
-    b.fill.style.transform = `translateY(${pct(-pf * 60)}) rotate(${(pf * 4).toFixed(2)}deg)`;
-    b.base.style.transform = `translateY(${pct(o * 17)})`;
-    b.bur.style.transform = `scale(${(1 + sq * .5).toFixed(4)},${(1 - sq).toFixed(4)})`;
+    set(b.crown, 'transform', `translateY(${pct(-pc * 95 - o * 21)}) rotate(${(pc * -9 - o * 3).toFixed(2)}deg)`);
+    set(b.fill, 'transform', `translateY(${pct(-pf * 60)}) rotate(${(pf * 4).toFixed(2)}deg)`);
+    set(b.base, 'transform', `translateY(${pct(o * 17)})`);
+    set(b.bur, 'transform', `scale(${(1 + sq * .5).toFixed(4)},${(1 - sq).toFixed(4)})`);
   }
   function burgersAt(v) {
     let cur = 0;
     bps.forEach((b, i) => {
       const r = rest(i), next = i < bps.length - 1 ? seg(v, r + SPAN - IN, r + SPAN) : 0;
-      const e = i ? iq(seg(v, r - IN, r)) : 1, wall = i ? 1 : seg(seg(v, ...HAND), .35, .9);
+      const e = i ? iq(seg(v, r - IN, r)) : 1;
       if (v > r - IN / 2) cur = i;
-      const on = e > 0 && wall > 0 && next < 1;
-      b.el.style.visibility = on ? 'visible' : 'hidden';
-      if (!on) return;
-      b.el.style.opacity = wall;
-      b.el.style.transform = `translate3d(0,${pct((1 - e) * 100)},0)`;
-      b.el.style.setProperty('--arc', ((1 - e) * 22).toFixed(1) + 'svh');
-      b.el.style.setProperty('--dim', iq(next).toFixed(3));
-      b.inn.style.transform = `translate3d(0,${pct(-iq(next) * 16)},0)`;
-      const a = i ? seg(v, r - IN * .85, r + .08) : seg(v, HAND[0] + .2, R0 + .08); // the assembly
+      // (the next wall waits just below the screen while the last burger opens: its photos are drawn before they are needed)
+      const on = v > r - IN - .5 && next < 1;
+      set(b.el, 'visibility', on || !i && next < 1 ? 'visible' : 'hidden');
+      if (!on && i) return;
+      set(b.el, 'transform', i ? `translate3d(0,${pct((1 - e) * 122)},0)` : 'none');
+      set(b.dome, 'transform', `scaleY(${(1 - e).toFixed(4)})`);
+      set(b.dim, 'opacity', (iq(next) * .4).toFixed(3));
+      set(b.inn, 'transform', `translate3d(0,${pct(-iq(next) * 16)},0)`);
+      const a = i ? seg(v, r - IN * .85, r + .08) : 1; // the assembly (the first one arrives whole, from the hero)
       const o = eio(seg(v, r + .2, r + .52));
       const land = seg(v, r + .04, r + .2);
       layers(b, 1 - eout(seg(a, .3, .85)), 1 - eout(seg(a, .42, 1)), o, Math.sin(land * Math.PI) * .035);
-      b.bur.style.opacity = i ? 1 : seg(a, 0, .3);
-      b.name.style.transform = `translate3d(0,${pct((1 - eout(seg(a, 0, .8))) * 70 - o * 4)},0)`;
-      const info = seg(a, .55, 1);
-      b.buy.style.opacity = info; b.buy.style.transform = `translate3d(0,${((1 - eout(info)) * 40).toFixed(1)}px,0)`;
+      // (the first name follows the hero's title up, at the same pace, and slows into place)
+      const n0 = i ? 0 : 1 - eout(seg(v, .3, R0));
+      set(b.name, 'transform', i ? `translate3d(0,${pct((1 - eout(seg(a, 0, .8))) * 70 - o * 4)},0)` : `translate3d(0,calc(${px(n0 * G.L)} - ${pct(o * 4)}),0)`);
+      const info = i ? seg(a, .55, 1) : seg(v, R0 - .22, R0 + .06), y = `translate3d(0,${px((1 - eout(info)) * 40)},0)`;
+      set(b.buy, 'opacity', info.toFixed(3)); set(b.buy, 'transform', y); set(b.buy, 'visibility', info ? '' : 'hidden');
       // (wide screens: the ingredients leave the text and go and stand by the burger)
       const d = mobile() ? info : Math.min(info, 1 - seg(o, .1, .6));
-      b.desc.style.opacity = d; b.desc.style.transform = `translate3d(0,${((1 - eout(info)) * 40).toFixed(1)}px,0)`;
-      b.pts.forEach((p, k) => p.style.setProperty('--k', eout(seg(v, r + .34 + k * .025, r + .54 + k * .025)).toFixed(3)));
-      if (railB[i]) $('i', railB[i]).style.setProperty('--p', 0);
+      set(b.desc, 'opacity', d.toFixed(3)); set(b.desc, 'transform', y);
+      if (!mobile()) b.pts.forEach((p, k) => set(p, '--k', eout(seg(v, r + .34 + k * .025, r + .54 + k * .025)).toFixed(3)));
     });
-    railB.forEach((b, i) => { i === cur ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); $('i', b).style.setProperty('--p', seg(v, rest(i) - IN / 2, rest(i) + SPAN - IN / 2).toFixed(3)); });
-    rail.style.setProperty('--fg', getComputedStyle(bps[cur].el).getPropertyValue('--fg'));
+    railB.forEach((b, i) => { if ((b.getAttribute('aria-current') === 'true') !== (i === cur)) i === cur ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+      set(bars[i], 'transform', `scaleX(${seg(v, rest(i) - IN / 2, rest(i) + SPAN - IN / 2).toFixed(3)})`); });
+    set(rail, '--fg', bps[cur].fg);
     const ro = seg(v, R0 - .3, R0);
-    rail.style.opacity = ro; rail.style.pointerEvents = ro > .5 ? '' : 'none';
+    set(rail, 'opacity', ro.toFixed(3)); rail.classList.toggle('is-off', ro < .5);
+    // Safari's own bars, and the bounce past the top of the page, take the colour of the wall on screen
+    if (v < TOTAL) wallColour(v < SUN / 2 ? '#D80123' : bps[cur].bg);
   }
+  let wall; const wallColour = c => { if (c !== wall) { wall = c; theme.content = c; document.documentElement.style.background = document.body.style.background = c; } };
 
-  /* one pin for both scenes, in screen heights */
-  function introAt(v) {
-    if (v > .02 && !photo.sizes.includes('140')) photo.sizes = 'max(140vw, 140svh)'; // (the dive asks for the large photo once)
-    heroAt(seg(v, 0, DIVE), seg(v, ...HAND));
-    burgersAt(v);
-  }
+  /* one screen for both scenes, in screen heights */
+  let V = 0;
+  function introAt(v) { V = v; heroAt(v, performance.now() / 1000); burgersAt(v); }
+  document.documentElement.style.setProperty('--total', TOTAL);
   heroGeo(); introAt(0);
-  const intro = ScrollTrigger.create({ trigger: '.intro', start: 'top top', end: `+=${TOTAL * 100}%`, pin: '.intro-pin', scrub: true,
+  const intro = ScrollTrigger.create({ trigger: '.intro', start: 'top top', end: () => '+=' + TOTAL * hero.offsetHeight,
     onUpdate: s => introAt(s.progress * TOTAL), onRefresh: s => { heroGeo(); introAt(s.progress * TOTAL); } });
   window.__introY = v => intro.start + v / TOTAL * (intro.end - intro.start); // for the shot tools
   window.__burgerY = (i, d = .7) => window.__introY(rest(i) + d);
   railB.forEach((b, i) => b.addEventListener('click', () => jumpY(window.__burgerY(i, .62))));
+  // the entrance: the sun comes up, the burgers pop up one after another; then they sway for as long as they are on screen
+  gsap.timeline({ delay: .25 }).to(inn, { sun: 1, duration: 1.3, ease: 'power3.out' })
+    .to(inn.b, { 0: 1, duration: 1, ease: 'back.out(1.5)' }, .15).to(inn.b, { 1: 1, 2: 1, duration: 1, ease: 'back.out(1.6)' }, .3).to(inn.b, { 3: 1, 4: 1, duration: 1, ease: 'back.out(1.6)' }, .42);
+  gsap.ticker.add(t => { if (V < .3) heroAt(V, performance.now() / 1000); });
+  // the other burgers' photos are decoded in the quiet after loading, not in the middle of a scroll
+  addEventListener('load', async () => { for (const im of $$('.bp .ly img')) await im.decode().catch(() => {}); });
 
   /* LE SECRET DU MOIS: arrives in pieces, and is whole by the time it is in front of you */
   const sb = $('.secret .burger');
@@ -410,7 +420,8 @@
   order.slice(1).forEach((b, i) => {
     const out = $(order[i]);
     ScrollTrigger.create({ trigger: b, start: 'top bottom', end: 'top top', scrub: true,
-      onUpdate: s => out.style.setProperty('--ho', eio(s.progress).toFixed(4)), onLeaveBack: () => out.style.setProperty('--ho', 0) });
+      onUpdate: s => out.style.setProperty('--ho', eio(s.progress).toFixed(4)), onLeaveBack: () => out.style.setProperty('--ho', 0),
+      onLeave: () => wallColour(getComputedStyle($(b)).backgroundColor), onEnterBack: () => wallColour(i ? getComputedStyle(out).backgroundColor : bps[bps.length - 1].bg) });
   });
 
   /* each block rises in with the scroll (scrubbed, so a jump or a reversal always shows the right state) */
@@ -436,8 +447,8 @@
   const bar = $('.bar'), dock = $('.dock');
   let lastY = 0, idle;
   addEventListener('scroll', () => {
-    const y = scrollY, past = y > innerHeight * 1.4, scene = y < intro.end - 10; // (the burgers carry their own "Commander")
-    bar.classList.toggle('is-solid', y > innerHeight * .3);
+    const y = scrollY, past = y > innerHeight * .05, scene = y < intro.end - 10; // (the burgers carry their own "Commander")
+    bar.classList.toggle('is-solid', past);
     if (performance.now() > holdBar) bar.classList.toggle('is-away', past && y > lastY + 2 && !mobile());
     else bar.classList.remove('is-away');
     // the dock steps aside while reading down, and comes back on the way up or after a pause

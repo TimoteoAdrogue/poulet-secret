@@ -39,7 +39,7 @@ const parts = {
     const p = await open();
     await go(p, '__burgerY(1, .7)');
     ok(await p.evaluate(() => [...document.querySelectorAll('.hero-copy a')].every(a => getComputedStyle(a).visibility === 'hidden')), 'hero links are gone behind the burgers');
-    ok(await p.evaluate(() => { const v = [...document.querySelectorAll('.bp')].map(x => getComputedStyle(x).visibility === 'visible'); return v[1] && v.filter(Boolean).length === 1; }), 'one burger on screen at a time');
+    ok(await p.evaluate(() => { const v = [...document.querySelectorAll('.bp')].map(x => { const r = x.getBoundingClientRect(); return getComputedStyle(x).visibility === 'visible' && r.top < innerHeight && r.bottom > 0; }); return v[1] && v.filter(Boolean).length === 1; }), 'one burger on screen at a time');
     ok(await p.evaluate(() => { const c = document.querySelectorAll('.bp')[1], y = s => c.querySelector(s).getBoundingClientRect(); return y('.crown').top < y('.fill').top - 60 && y('.base').top > y('.fill').top + 40 && [...c.querySelectorAll('.pt')].every(t => +t.style.getPropertyValue('--k') > .98); }), 'the Spicy is open, every ingredient labelled');
     // labels never run into each other, the price, or off the screen, at the widths laptops have
     for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768], [1920, 1080]]) {
@@ -53,8 +53,32 @@ const parts = {
     await p.click('.rail button:nth-child(4)');
     ok(await until(p, () => document.querySelectorAll('.rail button')[3].hasAttribute('aria-current') && getComputedStyle(document.querySelectorAll('.bp')[3]).visibility === 'visible'), 'rail: MCB shows the MCB');
     await go(p, 0); await p.focus('.hero .ctas a:last-child'); let hit = false;
-    for (let i = 0; i < 4 && !hit; i++) { await p.keyboard.press('Tab'); hit = await p.evaluate(() => !!document.activeElement.closest('.rail')); }
+    for (let i = 0; i < 8 && !hit; i++) { await p.keyboard.press('Tab'); hit = await p.evaluate(() => !!document.activeElement.closest('.rail')); }
     ok(hit && await until(p, () => +getComputedStyle(document.querySelector('.rail')).opacity > .9), 'keyboard: Tab from the hero reaches the rail, and it shows');
+  },
+  // from the first screen into the first burger: one burger, one move, and the sun is the whole wall before the red one goes
+  async opening() {
+    await Promise.all([[{}, 'desktop'], [PHONE, 'phone'], [{ viewport: { width: 844, height: 340 }, isMobile: true, hasTouch: true }, 'phone on its side'], [{ viewport: { width: 1920, height: 1080 } }, '1920']].map(async ([o, n]) => {
+      const p = await open(o); await p.waitForTimeout(1800);
+      const r = await p.evaluate(async () => {
+        const H = innerHeight, W = innerWidth, q = s => document.querySelector(s).getBoundingClientRect(), out = []; let last, gap = 0, back = 0;
+        for (let v = 0; v <= 1.2; v += .02) { lenis.scrollTo(__introY(v), { immediate: true, force: true }); ScrollTrigger.update(); const b = q('.bp .burger'), c = b.top + b.height / 2;
+          if (last) { gap = Math.max(gap, Math.abs(c - last) / H, Math.abs(b.left - q('.bp .burger').left)); back = Math.max(back, c - last); } last = c; }
+        lenis.scrollTo(__introY(.85), { immediate: true, force: true }); ScrollTrigger.update();
+        const s = q('.sun'), R = s.width / 2, x = s.left + R, y = s.top + R, far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([a, b]) => Math.hypot(a - x, b - y)));
+        const wallBefore = getComputedStyle(document.querySelector('.bp')).backgroundColor, sun = getComputedStyle(document.querySelector('.sun')).backgroundColor;
+        lenis.scrollTo(__introY(.88), { immediate: true, force: true }); ScrollTrigger.update();
+        return { gap, back, covers: R >= far, same: getComputedStyle(document.querySelector('.bp')).backgroundColor === sun && wallBefore !== sun, off: getComputedStyle(document.querySelector('.hero')).visibility === 'hidden' };
+      });
+      ok(r.gap < .045 && r.back < 6, `${n}: the burger rises in one move (largest step ${(r.gap * 100).toFixed(1)}% of the screen for 2% of scroll)`);
+      ok(r.covers && r.same && r.off, `${n}: the sun fills the screen, the same gold takes over, and the first screen stops being drawn`);
+      await p.context().close();
+    }));
+    const p = await open(); await p.waitForTimeout(1800);
+    ok(await p.evaluate(() => { const t = document.querySelectorAll('.hero-title'); return [...t[0].querySelectorAll('.l')].every((l, i) => { const a = l.getBoundingClientRect(), b = t[1].querySelectorAll('.l')[i].getBoundingClientRect(); return Math.abs(a.left - b.left) < .6 && Math.abs(a.top - b.top) < .6; }); }), 'the white title and the red one in the sun line up');
+    const at = async (s, f) => { const r = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width * .5, Math.min(r.top + r.height * .3, innerHeight - 20)]; }, s); await p.mouse[f](...r); }; // (they sway: aim, don't wait for them to stand still)
+    await at('.c1', 'move'); ok(await until(p, () => getComputedStyle(document.querySelector('.c1 b')).opacity === '1'), 'pointing at a burger names it');
+    await at('.c3', 'click'); ok(await until(p, () => document.querySelectorAll('.rail button')[3].hasAttribute('aria-current') && getComputedStyle(document.querySelector('#b-mcb')).visibility === 'visible'), 'and a click leads to its wall');
   },
   async jumps() {
     const p = await open();
@@ -127,10 +151,8 @@ const parts = {
   },
   async phone() {
     const m = await open(PHONE);
-    for (const [w, h, l] of [[390, 844, ''], [360, 640, ''], [360, 640, 'de/'], [390, 664, 'en/']]) { const f = await open({ ...PHONE, viewport: { width: w, height: h } }, l);
-      ok(await f.evaluate(() => { const c = document.querySelector('.hero-copy'), y = [...c.querySelectorAll('.ctas a')].map(a => Math.round(a.getBoundingClientRect().top)); return document.querySelector('.rim-g').getBoundingClientRect().bottom < c.firstElementChild.getBoundingClientRect().top && new Set(y).size === 1; }), `phone ${w}×${h} /${l}: the chicken clears the copy, buttons on one row`); await f.context().close(); }
-    const cover = []; for (const v of [.9, 1.1, 1.3, 1.5]) { await go(m, `__introY(${v})`); cover.push(await m.evaluate(() => { const r = document.querySelector('.hero-photo').getBoundingClientRect(); return Math.max(r.left, innerWidth - r.right, r.top, innerHeight - r.bottom); })); }
-    ok(cover.every(x => x <= .5), 'phone: the photo covers the screen through the dive');
+    for (const [w, h, l] of [[390, 844, ''], [360, 640, ''], [375, 553, 'de/'], [390, 664, 'en/'], [430, 932, '']]) { const f = await open({ ...PHONE, viewport: { width: w, height: h } }, l); await f.waitForTimeout(1700);
+      ok(await f.evaluate(() => { const c = document.querySelector('.hero-copy'), y = [...c.querySelectorAll('.ctas a')].map(a => Math.round(a.getBoundingClientRect().top)); const l = [...document.querySelectorAll('h1 .l')].map(e => e.getBoundingClientRect()), r = c.querySelector('.eyebrow').getBoundingClientRect(), bun = document.querySelector('.bp .crown img').getBoundingClientRect(); return l.every(x => x.left >= 8 && x.right <= innerWidth - 8) && r.bottom <= l[0].top + 6 && r.top > document.querySelector('.bar-logo').getBoundingClientRect().bottom - 8 && bun.top > l[3].top + l[3].height * .3 && [...c.querySelectorAll('.ctas a')].every(a => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().bottom <= innerHeight) && new Set(y).size === 1; }), `phone ${w}×${h} /${l}: title inside the screen and readable over the burgers, buttons on one row`); await f.context().close(); }
     for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) {
       const f = await open({ ...PHONE, viewport: { width: w, height: h } }), bad = [];
       for (let i = 0; i < 5; i++) { await go(f, `__burgerY(${i}, .75)`); bad.push(...await f.evaluate(i => { const x = document.querySelectorAll('.bp')[i], q = s => x.querySelector(s).getBoundingClientRect(); return [q('.base img').bottom > q('.bp-desc').top + 4 && 'base over text', q('.bp-desc').bottom > q('.bp-buy').top && 'text over price', q('.bp-buy').bottom > innerHeight && 'price off screen'].filter(Boolean).map(t => i + ' ' + t); }, i)); }

@@ -19,29 +19,36 @@ def page(lang):
     meal = lambda p: t('ou {p} CHF en menu').replace('{p}', chf(p).removesuffix('.00'))
     order = lambda cls: f'<a class="btn {cls}" href="{S["order"]}" target="_blank" rel="noopener">{e("Commander")}</a>'
 
-    def burger(img, desc=None, pts=(), alt=None):
+    def burger(img, desc=None, pts=(), alt=None, now=False):
         """the burger in its three layers; pts = labels tied to an ingredient of the client's own description, by its rank"""
         b, words = BJ[img], [w.rstrip('.') for w in t(desc).split(', ')] if desc else []
         tag = lambda i, x, y, s: f'<span class="pt {s}" style="--x:{x / 12:.1f};--y:{y / b["h"] * 100:.1f}%"><i></i><b>{html.escape(words[i])}</b></span>'
-        ly = ''.join(f'<div class="ly {k}"><img src="assets/burgers/{img}-{k}.webp" alt="" width="1200" height="{b["layers"][k][1]}" style="top:{b["layers"][k][0] / b["h"] * 100:.2f}%" loading="lazy">'
+        ly = ''.join(f'<div class="ly {k}"><img src="assets/burgers/{img}-{k}.webp" srcset="assets/burgers/m/{img}-{k}.webp 960w, assets/burgers/{img}-{k}.webp 1200w" sizes="(max-width: 899px) 320px, 1200px" alt="" width="1200" height="{b["layers"][k][1]}" style="top:{b["layers"][k][0] / b["h"] * 100:.2f}%" {"fetchpriority=high" if now else "loading=lazy"}>'
                      + ''.join(tag(i, x, y, s) for i, k2, x, y, s in pts if k2 == k) + '</div>' for k in ('base', 'fill', 'crown'))
         return f'<div class="burger" style="aspect-ratio:1200/{b["h"]}" ' + (f'role="img" aria-label="{html.escape(t(alt))}"' if alt else 'aria-hidden="true"') + f'>{ly}</div>'
 
     dish = {d['n']: d for d in S['menu'][0]['g'][0]['i']}
     def panels():
         out = ''
-        for b in S['burgers']:
+        for i, b in enumerate(S['burgers']):
             d = dish[b['n']]
             btn = 'btn-white' if b['bg'] == '#D80123' else 'btn-ink' if b['bg'] == '#FFB62C' else 'btn-red'
             out += f'''
-    <article class="bp" style="--bg:{b['bg']};--fg:{b['fg']};--nm:{b['name']};--w:{b['w']}"><div class="bp-in">
+    <article class="bp" id="b-{d['img']}" style="--bg:{b['bg']};--fg:{b['fg']};--nm:{b['name']};--w:{b['w']}"><i class="dome" aria-hidden="true"></i><div class="bp-clip"><div class="bp-in">
       <h3 class="bp-name">{e(b['n'])}</h3>
-      {burger(d['img'], d['d'], b['pts'])}
+      {burger(d['img'], d['d'], b['pts'], now=not i)}
       <p class="bp-desc">{e(d['d'])}</p>
       <div class="bp-buy"><p class="p">{chf(d['p'])}<small> CHF</small></p><p class="alt">{meal(d['p'] + 7)}</p>{order(btn)}</div>
-    </div></article>'''
+    </div></div><i class="dim" aria-hidden="true"></i></article>'''
         return out
-    rail = lambda: ''.join(f'<button type="button"><span>{e(b["n"])}</span><i></i></button>' for b in S['burgers'])
+    # the first screen's line-up: L'Original in the middle, two on each side; each one leads to its own wall
+    def crew():
+        out = ''
+        for i in (0, 1, 3, 2, 4):
+            n = S['burgers'][i]['n']; img = dish[n]['img']; h = round(BJ[img]['h'] * 860 / 1200)
+            out += f'<a class="c{i}" href="#b-{img}" aria-label="{html.escape(t(n))}"><img src="assets/burgers/{img}.webp"' + (f' srcset="assets/burgers/m/{img}.webp 620w, assets/burgers/{img}.webp 860w" sizes="(max-width: 899px) 180px, 29vw"' if i else '') + f' alt="" width="860" height="{h}"{" loading=lazy" if not i or i in (2, 4) else ""}><b aria-hidden="true">{e(n)}</b></a>'
+        return out
+    rail = lambda: ''.join(f'<button type="button"><span>{e(b["n"])}</span><i><s></s></i></button>' for b in S['burgers'])
 
     small = lambda s: re.sub(r' (\(.+)', r' <small>\1</small>', s)   # Raclette (édition limitée)
     def rows(sec):
@@ -87,7 +94,7 @@ def page(lang):
                            'days': [t(d).lower() if lang == 'fr' else t(d) for d in DAYS]}, ensure_ascii=False)
 
     sec = S['secret']
-    blocks = {'PANELS': panels, 'RAIL': rail, 'TABS': tabs, 'BOARDS': boards, 'HOURS': hours, 'QUOTES': quotes, 'NAMES': names, 'LANGS': langs, 'HREFLANG': hreflang, 'JSONLD': jsonld, 'CONFIG': config, 'LANG': lambda: lang,
+    blocks = {'PANELS': panels, 'CREW': crew, 'RAIL': rail, 'TABS': tabs, 'BOARDS': boards, 'HOURS': hours, 'QUOTES': quotes, 'NAMES': names, 'LANGS': langs, 'HREFLANG': hreflang, 'JSONLD': jsonld, 'CONFIG': config, 'LANG': lambda: lang,
               'SECRET_BURGER': lambda: burger(sec['img'], sec['d'], sec['pts'], sec['alt']), 'SECRET_NAME': lambda: e(sec['n']), 'SECRET_DESC': lambda: e(sec['d']), 'SECRET_P': lambda: chf(sec['p']), 'SECRET_MEAL': lambda: meal(sec['p'] + sec['menu']),
               'SECRET_UNTIL': lambda: sec['until'], 'SECRET_UNTIL_TEXT': lambda: e(sec['untilText']), 'SPICY': lambda: burger('spicy'), 'ORDER': lambda: S['order'], 'MAP': lambda: S['map'], 'REVIEW': lambda: S['review'], 'ORIGIN': lambda: e(S['origin'])}
     out = re.sub(r'<!--=(\w+)-->|%([A-Z_]{3,})%', lambda m: blocks[m[1] or m[2]](), src)

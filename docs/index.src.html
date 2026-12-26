@@ -2,10 +2,10 @@
 <html lang="%LANG%">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0E0C0B">
+<meta name="theme-color" content="#D80123">
 <title>Poulet Secret — The Best fried chicken in Suisse</title>
 <meta name="description" content="{{Né dans les festivals suisses, Poulet Secret sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.}}">
 <meta property="og:type" content="website">
@@ -17,8 +17,7 @@
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/MonaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/img/hero-chicken.webp" as="image" imagesrcset="assets/img/hero-chicken-900.webp 900w, assets/img/hero-chicken.webp 1500w" imagesizes="(max-width: 899px) 300px, max(100vw, 100svh)">
-<link rel="stylesheet" href="assets/styles.css?v=12">
+<link rel="stylesheet" href="assets/styles.css?v=13">
 <script>document.documentElement.classList.add('js'); for (const e of ['load', 'scroll']) addEventListener(e, () => document.documentElement.classList.add('loaded'), { once: true }); window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.message)));</script>
 <script type="application/ld+json"><!--=JSONLD--></script>
 </head>
@@ -52,68 +51,32 @@ if (sessionStorage.psAt && !matchMedia('(prefers-reduced-motion: reduce)').match
 
 <div class="intro"><div class="intro-pin">
 
-<!-- 1 · HERO: the logo is the window onto the fried chicken; scrolling dives in through it -->
+<!-- 1 · HERO: the title on a red wall, the burgers peeking over the edge in front of a gold sun. Scrolling, the sun grows into
+     the first burger's wall (the title turns red where it passes) while that same burger rises into its place -->
 <section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="hero-stage">
-    <img class="hero-photo" src="assets/img/hero-chicken.webp" srcset="assets/img/hero-chicken-900.webp 900w, assets/img/hero-chicken.webp 1500w" sizes="(max-width: 899px) 300px, max(100vw, 100svh)" alt="{{Des ailes de poulet frit croustillantes}}" width="1500" height="1500" fetchpriority="high">
-    <img class="hero-soft" src="assets/img/hero-chicken-soft.webp" alt="" width="400" height="400">
-    <svg class="hero-veil" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <mask id="hole" maskUnits="userSpaceOnUse" x="-50000" y="-50000" width="100000" height="100000">
-          <rect x="-50000" y="-50000" width="100000" height="100000" fill="#fff"/>
-          <g class="hole-g" transform="matrix(.36 0 0 .36 760 50)"><use href="#chk" fill="#000"/></g>
-        </mask>
-      </defs>
-      <rect class="veil-rect" x="-50000" y="-50000" width="100000" height="100000" mask="url(#hole)"/>
-      <g class="rim-g" transform="matrix(.36 0 0 .36 760 50)"><use class="rim" href="#chk"/></g>
-    </svg>
-    <div class="hero-copy">
-      <p class="eyebrow">{{Bienvenue, les gars !}}</p>
-      <h1 id="hero-title" class="hero-title">
-        <span class="l l1">The Best</span>
-        <span class="l l2"><span class="o">Fried</span> <span class="r">chicken</span></span>
-        <span class="l l3">in Suisse</span>
-      </h1>
-      <p class="hero-sub">{{Né dans les festivals suisses, <b>Poulet Secret</b> sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.}}</p>
-      <div class="ctas">
-        <a class="btn btn-red" href="%ORDER%" target="_blank" rel="noopener">{{Commander}}</a>
-        <a class="btn btn-line" href="#menu">{{Le menu}}</a>
-        <a class="btn btn-line" href="%MAP%" target="_blank" rel="noopener">{{Itinéraire}}</a>
-      </div>
-      <p class="hero-tags"><span>100% {{Fait maison}}</span><span>{{100% poulet sans gluten}}</span></p>
-    </div>
-    <script>/* the hero's resting frame, sized to this screen before the first paint (also the static page for reduced motion);
-      main.js reads the same geometry for the dive */
-    window.__heroRest = function () {
-      const vw = innerWidth, vh = innerHeight, m = vw < 900, sq = !m && vw / vh < 1.7, $ = s => document.querySelector(s);
-      // on phones the window fits above the copy; on short, squarer laptops it moves right and shrinks a little
-      const copy = $('.hero-copy'), copyTop = copy ? copy.getBoundingClientRect().top : vh;
-      const top0 = m ? 62 : 0, h0 = m ? Math.max(vh * .2, Math.min(vh * .5, copyTop - top0 - 16)) : sq ? Math.min(vh * .84, vw * .58) : vh * .9;
-      const k = h0 / 2200, w0 = 1824 * k, cx = vw * (m ? .5 : sq ? .76 : .735);
-      const top = m ? top0 : (vh - h0) / 2 + vh * (sq ? .07 : .03), D = Math.max(vw, vh);
-      const k0 = Math.max(h0, w0) * 1.2 / D; // the pile fills its whole square: it only has to cover the window
-      const ox = (vw - D) / 2, oy = (vh - D) / 2;
-      $('.hero-veil').setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-      for (const g of ['.hole-g', '.rim-g']) $(g).setAttribute('transform', `matrix(${k} 0 0 ${k} ${cx - w0 / 2} ${top})`);
-      // the element is the whole cover square (an img clips its picture to its own box), scaled about the screen's centre
-      for (const el of [$('.hero-photo'), $('.hero-soft')]) Object.assign(el.style, { left: ox + 'px', top: oy + 'px', width: D + 'px', height: D + 'px' });
-      $('.hero-photo').style.transform = `translate3d(${cx - vw / 2}px,${top + h0 / 2 - vh / 2}px,0) scale(${k0})`;
-      return { vw, vh, m, h0, k, w0, cx, top, D, k0 };
-    };
-    __heroRest();</script>
-    <script>/* the copy enters once, when its typeface is in (or after 1.2 s anyway): no flash of the fallback font. Script
-      animations, not CSS ones, because the scroll pin later moves the hero in the DOM, which would restart a CSS animation */
-    Promise.race([document.fonts ? document.fonts.load('900 1em "Mona Sans"') : 0, new Promise(r => setTimeout(r, 1200))]).then(() => {
-      document.documentElement.classList.add('hero-in');
-      window.__heroRest();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const go = (sel, from, ms, delay, step, easing) => document.querySelectorAll(sel).forEach((el, i) =>
-        el.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: ms, delay: delay + step * i, easing, fill: 'backwards' }));
-      go('.hero-title .l', 'translateY(60%)', 1100, 150, 90, 'cubic-bezier(.16,1,.3,1)');
-      go('.hero-copy .eyebrow, .hero-sub, .hero-copy .ctas, .hero-tags', 'translateY(24px)', 900, 450, 70, 'cubic-bezier(.33,1,.68,1)');
-    });</script>
-    <p class="scroll-cue" aria-hidden="true"><span></span></p>
+  <h1 id="hero-title" class="hero-title"><span class="row"><span class="l">The Best</span> <span class="l">fried</span></span> <span class="row"><span class="l">chicken</span> <span class="l">in Suisse</span></span></h1>
+  <div class="sun" aria-hidden="true"><div class="sun-in"><p class="hero-title"><span class="row"><span class="l">The Best</span> <span class="l">fried</span></span> <span class="row"><span class="l">chicken</span> <span class="l">in Suisse</span></span></p></div></div>
+  <div class="hero-copy">
+    <div class="hero-say"><p class="eyebrow">{{Bienvenue, les gars !}}</p>
+    <p class="hero-sub">{{Né dans les festivals suisses, <b>Poulet Secret</b> sert le poulet frit des festivals — fait maison, croustillant, sans détour — au centre de Neuchâtel.}}</p>
+    <p class="hero-tags"><span>100% {{Fait maison}}</span><span>{{100% poulet sans gluten}}</span></p></div>
+    <div class="hero-do"><div class="ctas">
+      <a class="btn btn-white" href="%ORDER%" target="_blank" rel="noopener">{{Commander}}</a>
+      <a class="btn btn-line" href="#menu">{{Le menu}}</a>
+      <a class="btn btn-line" href="%MAP%" target="_blank" rel="noopener">{{Itinéraire}}</a>
+    </div></div>
   </div>
+  <div class="crew"><!--=CREW--></div>
+  <script>/* the title enters once its typeface is in (or after 1.2 s anyway): no flash of the fallback font */
+  document.documentElement.style.setProperty('--hw', document.querySelector('.hero').clientWidth + 'px'); // (without the scroll bar, which vw counts)
+  Promise.race([document.fonts ? document.fonts.load('900 1em "Mona Sans"') : 0, new Promise(r => setTimeout(r, 1200))]).then(() => {
+    document.documentElement.classList.add('hero-in');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const go = (sel, from, ms, delay, step, easing) => document.querySelectorAll(sel).forEach((el, i) =>
+      el.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: ms, delay: delay + step * (i % 4), easing, fill: 'backwards' }));
+    go('.hero-title .l', 'translateY(70%)', 1000, 60, 80, 'cubic-bezier(.16,1,.3,1)');
+    go('.hero-copy > * > *', 'translateY(24px)', 900, 500, 70, 'cubic-bezier(.33,1,.68,1)');
+  });</script>
 </section>
 
 <!-- 2 · BURGERS: the client's own photos, cut into three layers; each burger lands, then opens on its ingredients -->
@@ -190,7 +153,7 @@ if (sessionStorage.psAt && !matchMedia('(prefers-reduced-motion: reduce)').match
       <div class="board-grid">
         <div class="panels"><!--=BOARDS-->
         </div>
-        <div class="board-photo" aria-hidden="true"><img src="assets/dishes/original.webp" alt="" width="550" height="440" loading="lazy"></div>
+        <div class="board-photo" data-on="original" aria-hidden="true"><img src="assets/dishes/original.webp" alt="" width="550" height="440" loading="lazy"></div>
       </div>
       <p class="note origin">%ORIGIN%</p>
     </div>
@@ -284,7 +247,7 @@ if (sessionStorage.psAt && !matchMedia('(prefers-reduced-motion: reduce)').match
 <footer class="foot">
   <p class="foot-word" data-rise aria-hidden="true">Poulet <span>Secret</span></p>
   <div class="wrap foot-row">
-    <a class="foot-logo" href="#top"><img src="assets/img/logo-red.png" alt="" width="66" height="80">Poulet Secret</a>
+    <a class="foot-logo" href="#top"><img src="assets/img/logo-red.png" alt="" width="66" height="80" loading="lazy">Poulet Secret</a>
     <nav class="foot-links" aria-label="{{Pied de page}}">
       <a href="#histoire">{{L'histoire}}</a>
       <a href="#menu">{{Le menu}}</a>
@@ -307,6 +270,6 @@ if (sessionStorage.psAt && !matchMedia('(prefers-reduced-motion: reduce)').match
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="assets/main.js?v=12" defer></script>
+<script src="assets/main.js?v=13" defer></script>
 </body>
 </html>
