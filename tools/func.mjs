@@ -132,9 +132,9 @@ const parts = {
     const p = await open({}, '', at('2027-01-01T12:00:00+01:00'));
     ok(await p.evaluate(() => !document.querySelector('#secret') && !/Raclette/.test(document.querySelector('#menu').textContent) && document.querySelectorAll('#c-burgers li').length === 5), 'past its date, the special and its menu row are gone');
     await go(p, top('#stars')); ok(await p.evaluate(() => +document.querySelector('#burgers').style.getPropertyValue('--ho') === 1), 'and the stars follow the burgers');
-    const q = await open({}, '', at('2026-12-31T23:59:58+01:00')); await go(q, top('#secret'));
+    const q = await open({}, '', at('2026-12-31T23:59:48+01:00')); await go(q, top('#secret'));
     ok(await q.evaluate(() => document.querySelector('.count').textContent.includes('00jours')), 'the last seconds are counted');
-    ok(await until(q, () => !document.querySelector('#secret'), null, 5000), 'and at midnight it leaves an open page');
+    ok(await until(q, () => !document.querySelector('#secret'), null, 14000), 'and at midnight it leaves an open page');
   },
   async languages() {
     const p = await open(); await go(p, top('#stars'));
